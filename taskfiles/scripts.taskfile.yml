@@ -1,0 +1,12 @@
+version: '3'
+
+tasks:
+  test:
+    desc: Unit tests of the gate scripts (scripts/tests, pytest; a test file collecting nothing fails)
+    cmds:
+      - '{{.UV}} run pytest scripts/tests -q'
+
+  records:
+    desc: Fail unless the tested and minimum ocx versions and the generator record agree across pyproject.toml, bootstrap, ocx.toml, the docs and both PROVENANCE files
+    cmds:
+      - "{{.PYTHON}} scripts/version_records.py"
