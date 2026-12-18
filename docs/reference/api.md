@@ -2,22 +2,28 @@
 
 # API reference
 
-Generated from docstrings by
-[starlight-pydocs](https://github.com/ewels/starlight-pydocs) when the site builds.
+This page lists every public name of the `ocx_sdk` package, generated from
+the docstrings when the site builds.
+
+Tested ocx: 0.7.0
+
+Minimum ocx: 0.7.0
 
 ## Conventions
 
-- Only names exported from the top-level `ocx_sdk` package (and the one
-  public submodule, `ocx_sdk.bootstrap`) are public. Everything reachable
-  through any other underscored module path is package-private and may
-  change without notice — pre-1.0, breaking changes ship without shims.
+- The public names are the ones exported from the top-level `ocx_sdk` package.
+  The submodules `types`, `env`, `contract`, `bootstrap`, `session`, `retry`
+  and `envmodel` are public too.
+- Every other module path is package-private. It can change without notice,
+  because breaking changes ship without shims before 1.0.
 - Docstrings follow [Google style](https://google.github.io/styleguide/pyguide.html#383-functions-and-methods).
-- `Raises:` sections list every exception a method may raise from the SDK's
-  own hierarchy; lower-layer exceptions are wrapped and preserved on
-  `__cause__`.
-- Every method mirrors one ocx command; see the [command ↔ method
-  map](command-map.md) for the full correspondence, and
-  [environment & exit codes](environment.md) for the wire-level detail
-  behind the typed surface.
+- A `Raises:` section lists every exception a method raises from the SDK's own
+  hierarchy. `SpawnError` keeps the `OSError` or `ValueError` on `__cause__`.
+  A `DecodeError` for output that is not JSON keeps the `ValueError`. Other
+  client errors state the reason in their message and set no cause.
+- Each command method of `Ocx` mirrors one ocx command. The
+  [command map](command-map.md) gives the full correspondence.
+  [Environment variables](environment.md) and [exit codes](exit-codes.md)
+  explain the wire-level detail behind the typed surface.
 
-<Autodoc name="ocx_sdk" />
+<!-- api-index -->

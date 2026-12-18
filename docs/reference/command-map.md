@@ -1,147 +1,145 @@
 <!-- doc_type: reference -->
+<!-- doc: ref-command-map -->
 
-# Command ↔ method map
+# Command map
 
-Every typed method mirrors one ocx command. **T1** commands are typed and
-CI-covered; **T2** commands are real but not yet typed (reach them through
-[`invoke`](api.md#ocx_sdk.Ocx.invoke) or [`invoke_async`](api.md#ocx_sdk.Ocx.invoke_async));
-**T3** commands are interactive, shell-session, or not-a-frozen-contract, and
-stay `invoke`-only by design; **✗** commands are never wrapped.
+Every `ocx` command has one method on `Ocx`.
+The method name is the command words joined by underscores.
+The one exception is `import`, which is `Ocx.import_` because `import` is a
+Python keyword.
 
-Full flag fidelity is scoped to stable, resolution-affecting flags —
-experimental surfaces (`--ci=gitlab` and similar) are excluded on purpose.
+Each method returns a result type, and the result type decides the support tier.
+A test reads each table row against the generated `Ocx` method, so the tables
+cannot drift from the code.
 
-## Two naming traps
+Tier legend:
 
-There is no `Ocx.exec`. The toolchain runner that mirrors `ocx exec` is
-project-tier: `ocx.project(path).exec(argv)`. Raw argv goes through
-[`Ocx.invoke`](api.md#ocx_sdk.Ocx.invoke). Reaching for `Ocx.exec`, or for
-`Ocx.run`, the name that verb carried before ocx 0.6, raises
-`AttributeError` with a pointer to the right method.
+| Tier | Meaning |
+| --- | --- |
+| typed | The method returns a result struct, or `None` for a command with no report. |
+| outcome | The method returns `Outcome[...]`: a decoded report for a command that succeeded (`Success`) or for one that failed after it wrote a report (`Failed`). |
+| raw | The method returns `Raw`: the captured stdout, with no decoded report. |
+| passthrough | The command hands stdio to a child program. The method returns `Raw`, and the SDK never retries it. |
 
-[`Ocx.package`](api.md#ocx_sdk.Ocx.package) is a sibling of `Ocx.project(...)`,
-not something reached through it. It covers install, select, exec and the
-author flow (`create`, `test`, `push`), operates on `$OCX_HOME` directly and
-takes no project path.
+## Top-level commands
 
-## Machine tier — `Ocx`
+| Command | `Ocx` method | Result type | Tier |
+| --- | --- | --- | --- |
+| `ocx about` | `Ocx.about` | `About` | typed |
+| `ocx add` | `Ocx.add` | `LockReport` | typed |
+| `ocx clean` | `Ocx.clean` | `Clean` | typed |
+| `ocx env` | `Ocx.env` | `Raw` | raw |
+| `ocx exec` | `Ocx.exec` | `Raw` | passthrough |
+| `ocx export` | `Ocx.export` | `ExportReport` | typed |
+| `ocx import` | `Ocx.import_` | `ImportReport` | typed |
+| `ocx init` | `Ocx.init` | `None` | typed |
+| `ocx inspect` | `Ocx.inspect` | `Outcome[InspectReport]` | outcome |
+| `ocx lock` | `Ocx.lock` | `Raw` | raw |
+| `ocx login` | `Ocx.login` | `LoginResult` | typed |
+| `ocx logout` | `Ocx.logout` | `LogoutResult` | typed |
+| `ocx pull` | `Ocx.pull` | `Raw` | raw |
+| `ocx remove` | `Ocx.remove` | `LockReport` | typed |
+| `ocx status` | `Ocx.status` | `StatusReport` | typed |
+| `ocx update` | `Ocx.update` | `Raw` | raw |
+| `ocx upgrade` | `Ocx.upgrade` | `Raw` | raw |
+| `ocx vendor` | `Ocx.vendor` | `VendorReport` | typed |
+| `ocx version` | `Ocx.version` | `Raw` | raw |
 
-No project path; operates on `$OCX_HOME`.
+## Package commands
 
-| ocx command | SDK method | Tier |
-|---|---|---|
-| `ocx version` | [`Ocx.version`](api.md#ocx_sdk.Ocx.version) | T1 |
-| `ocx about` | [`Ocx.about`](api.md#ocx_sdk.Ocx.about) | T1 |
-| `ocx login` | [`Ocx.login`](api.md#ocx_sdk.Ocx.login) | T1 |
-| `ocx logout` | [`Ocx.logout`](api.md#ocx_sdk.Ocx.logout) | T1 |
-| `ocx status` | [`Ocx.project(path).status`](api.md#ocx_sdk.Project.status) | T1 |
-| `ocx clean` | [`Ocx.clean`](api.md#ocx_sdk.Ocx.clean) | T1 |
-| any command | [`Ocx.invoke`](api.md#ocx_sdk.Ocx.invoke) / [`invoke_async`](api.md#ocx_sdk.Ocx.invoke_async) / [`spawn`](api.md#ocx_sdk.Ocx.spawn) / [`spawn_async`](api.md#ocx_sdk.Ocx.spawn_async) | raw escape hatch |
-| `ci*`, bare aliases | — | ✗ dead stubs |
-| `direnv*` | — | T3, needs human `direnv allow` |
-| `shell allow` / `shell revoke` / `shell state` | — | T3, shell-session, needs human consent |
-| `self activate`, `shell completion` | — | T3, shell-session only |
+| Command | `Ocx` method | Result type | Tier |
+| --- | --- | --- | --- |
+| `ocx package announce` | `Ocx.package_announce` | `AnnounceReport` | typed |
+| `ocx package attest` | `Ocx.package_attest` | `Raw` | raw |
+| `ocx package cascade check` | `Ocx.package_cascade_check` | `Outcome[PackageCascadeCheck]` | outcome |
+| `ocx package cascade repair` | `Ocx.package_cascade_repair` | `Outcome[PackageCascadeRepair]` | outcome |
+| `ocx package claim` | `Ocx.package_claim` | `ClaimReport` | typed |
+| `ocx package copy` | `Ocx.package_copy` | `Outcome[CopyReport]` | outcome |
+| `ocx package create` | `Ocx.package_create` | `None` | typed |
+| `ocx package deps` | `Ocx.package_deps` | `Raw` | raw |
+| `ocx package description pull` | `Ocx.package_description_pull` | `PackageDescriptions` | typed |
+| `ocx package description push` | `Ocx.package_description_push` | `None` | typed |
+| `ocx package deselect` | `Ocx.package_deselect` | `Removed` | typed |
+| `ocx package env` | `Ocx.package_env` | `Raw` | raw |
+| `ocx package exec` | `Ocx.package_exec` | `Raw` | passthrough |
+| `ocx package export` | `Ocx.package_export` | `ExportReport` | typed |
+| `ocx package import` | `Ocx.package_import` | `ImportReport` | typed |
+| `ocx package inspect` | `Ocx.package_inspect` | `Outcome[InspectReport]` | outcome |
+| `ocx package install` | `Ocx.package_install` | `Installs` | typed |
+| `ocx package prune` | `Ocx.package_prune` | `Outcome[PruneOutcome]` | outcome |
+| `ocx package pull` | `Ocx.package_pull` | `Paths` | typed |
+| `ocx package push` | `Ocx.package_push` | `Outcome[PushReport]` | outcome |
+| `ocx package receipt` | `Ocx.package_receipt` | `PackageReceipt` | typed |
+| `ocx package sbom` | `Ocx.package_sbom` | `Raw` | raw |
+| `ocx package select` | `Ocx.package_select` | `Installs` | typed |
+| `ocx package sign` | `Ocx.package_sign` | `Raw` | raw |
+| `ocx package test` | `Ocx.package_test` | `Raw` | passthrough |
+| `ocx package uninstall` | `Ocx.package_uninstall` | `Removed` | typed |
+| `ocx package vendor` | `Ocx.package_vendor` | `VendorReport` | typed |
+| `ocx package verify` | `Ocx.package_verify` | `VerificationReport` | typed |
+| `ocx package which` | `Ocx.package_which` | `LocatedPaths` | typed |
 
-## Project tier — `Ocx.project(path)`
+## Config commands
 
-Every call carries `--project <path>` explicitly, so no method reads the
-working directory.
+| Command | `Ocx` method | Result type | Tier |
+| --- | --- | --- | --- |
+| `ocx config push` | `Ocx.config_push` | `PushReport` | typed |
+| `ocx config setup` | `Ocx.config_setup` | `ConfigSetupData` | typed |
+| `ocx config test` | `Ocx.config_test` | `ConfigTestData` | typed |
+| `ocx config update` | `Ocx.config_update` | `Outcome[ConfigUpdateData]` | outcome |
+| `ocx config upgrade` | `Ocx.config_upgrade` | `Outcome[ConfigUpgradeReport]` | outcome |
+| `ocx config why` | `Ocx.config_why` | `ConfigWhyReport` | typed |
 
-| ocx command | SDK method | Tier |
-|---|---|---|
-| `ocx init --project` | [`Project.init`](api.md#ocx_sdk.Project.init) | T1 |
-| `ocx add --project` | [`Project.add`](api.md#ocx_sdk.Project.add) | T1 |
-| `ocx remove --project` | [`Project.remove`](api.md#ocx_sdk.Project.remove) | T1 |
-| `ocx lock --project` | [`Project.lock`](api.md#ocx_sdk.Project.lock) | T1 |
-| `ocx update --project` | [`Project.update`](api.md#ocx_sdk.Project.update) | T1 |
-| `ocx pull --project` | [`Project.pull`](api.md#ocx_sdk.Project.pull) | T1 |
-| `ocx status --project` | [`Project.status`](api.md#ocx_sdk.Project.status) | T1 |
-| `ocx inspect --project` | [`Project.inspect`](api.md#ocx_sdk.Project.inspect) | T1 |
-| `ocx env --project` | [`Project.env`](api.md#ocx_sdk.Project.env) | T1 |
-| `ocx exec --project -- CMD` | [`Project.exec`](api.md#ocx_sdk.Project.exec) / [`exec_async`](api.md#ocx_sdk.Project.exec_async) / [`spawn`](api.md#ocx_sdk.Project.spawn) / [`spawn_async`](api.md#ocx_sdk.Project.spawn_async) | T1 |
+## Index commands
 
-## Package tier — `Ocx.package`
+| Command | `Ocx` method | Result type | Tier |
+| --- | --- | --- | --- |
+| `ocx index catalog` | `Ocx.index_catalog` | `Catalog` | typed |
+| `ocx index list` | `Ocx.index_list` | `Tags` | typed |
+| `ocx index regenerate` | `Ocx.index_regenerate` | `RegenerateReport` | typed |
+| `ocx index sign` | `Ocx.index_sign` | `IndexSignReport` | typed |
+| `ocx index sync` | `Ocx.index_sync` | `Raw` | raw |
+| `ocx index update` | `Ocx.index_update` | `None` | typed |
 
-Consumer surface: installing and running packages from `$OCX_HOME`, no
-project path.
+## Patch commands
 
-| ocx command | SDK method | Tier |
-|---|---|---|
-| `ocx package install` | [`package.install`](api.md#ocx_sdk.PackageCommands.install) | T1 |
-| `ocx package select` | [`package.select`](api.md#ocx_sdk.PackageCommands.select) | T1 |
-| `ocx package uninstall` | [`package.uninstall`](api.md#ocx_sdk.PackageCommands.uninstall) | T1 |
-| `ocx package deselect` | [`package.deselect`](api.md#ocx_sdk.PackageCommands.deselect) | T1 |
-| `ocx package env` | [`package.env`](api.md#ocx_sdk.PackageCommands.env) | T1 |
-| `ocx package exec` | [`package.exec`](api.md#ocx_sdk.PackageCommands.exec) / [`exec_async`](api.md#ocx_sdk.PackageCommands.exec_async) / [`spawn`](api.md#ocx_sdk.PackageCommands.spawn) / [`spawn_async`](api.md#ocx_sdk.PackageCommands.spawn_async) | T1 |
-| `ocx package which` | [`package.which`](api.md#ocx_sdk.PackageCommands.which) † | T1 |
-| `ocx package inspect` | [`package.inspect`](api.md#ocx_sdk.PackageCommands.inspect) | T1 |
-| `ocx package description pull` | [`package.description_pull`](api.md#ocx_sdk.PackageCommands.description_pull) | T1 |
-| `ocx package deps` | [`package.deps`](api.md#ocx_sdk.PackageCommands.deps) | T1 |
-| `ocx package pull` | [`package.pull`](api.md#ocx_sdk.PackageCommands.pull) | T1 |
-| `ocx package create` | [`package.create`](api.md#ocx_sdk.PackageCommands.create) | T1, author flow |
-| `ocx package receipt` | [`package.receipt`](api.md#ocx_sdk.PackageCommands.receipt) | T1, author flow — 79 (no receipt) reads as `None` |
-| `ocx package test --script` | [`package.test`](api.md#ocx_sdk.PackageCommands.test) | T1, author flow — stable v1 JSON, report-then-fail ‡ |
-| `ocx package test -- CMD` | [`Ocx.invoke`](api.md#ocx_sdk.Ocx.invoke) | prints the child's raw stdout even under `--format json`; never parsed here |
-| `ocx package push` | [`package.push`](api.md#ocx_sdk.PackageCommands.push) | T1, author flow |
-| `ocx package description push` | [`package.description_push`](api.md#ocx_sdk.PackageCommands.description_push) | T1, author flow |
-| `ocx package sign` | [`package.sign`](api.md#ocx_sdk.PackageCommands.sign) | T1, author flow |
-| `ocx package verify` | [`package.verify`](api.md#ocx_sdk.PackageCommands.verify) | T1 |
-| `ocx package attest` | [`package.attest`](api.md#ocx_sdk.PackageCommands.attest) | T1, author flow |
-| `ocx package sbom` | [`package.sbom`](api.md#ocx_sdk.PackageCommands.sbom) | T1 |
-| `ocx package copy` | [`package.copy`](api.md#ocx_sdk.PackageCommands.copy) | T1, author flow |
-| `ocx package announce` | [`package.announce`](api.md#ocx_sdk.PackageCommands.announce) | T1, author flow — `--yank`, `--unyank`, `--fork`, `--out` stay `invoke`-only |
-| `ocx package claim` | [`package.claim`](api.md#ocx_sdk.PackageCommands.claim) | T1, author flow |
-| `ocx package cascade check` | [`package.cascade_check`](api.md#ocx_sdk.PackageCommands.cascade_check) | T1, report-then-fail ‡ |
-| `ocx package cascade repair` | [`package.cascade_repair`](api.md#ocx_sdk.PackageCommands.cascade_repair) | T1, author flow — report-then-fail ‡ |
+| Command | `Ocx` method | Result type | Tier |
+| --- | --- | --- | --- |
+| `ocx patch freeze` | `Ocx.patch_freeze` | `PatchFreezeReport` | typed |
+| `ocx patch publish` | `Ocx.patch_publish` | `PatchPublishReport` | typed |
+| `ocx patch push` | `Ocx.patch_push` | `PushReport` | typed |
+| `ocx patch sync` | `Ocx.patch_sync` | `Outcome[PatchSyncReport]` | outcome |
+| `ocx patch test` | `Ocx.patch_test` | `Raw` | passthrough |
+| `ocx patch why` | `Ocx.patch_why` | `PatchWhyReport` | typed |
 
-† `package which`'s JSON is doc-flagged "breaking, pre-1.0" — typed, but not
-on ocx's durable-anchor list. `EnvReport`'s four non-entry arrays carry the
-same flag.
+## Self commands
 
-‡ Report-then-fail: ocx prints the report *and* exits non-zero when it has
-a finding (`package test` exits 1 on a failed assertion, `cascade *` exits
-65 on a stale or missing tag). The SDK tolerates that exit and hands the
-report back as a result — `TestResult.passed`, `CascadeCheckReport.clean`
-— because the finding *is* the answer. Only a non-zero exit with no report
-(an [error envelope](../guide/concepts/errors-and-security.md#the-error-envelope)
-or nothing parseable) raises. Guard: `tolerated_report`.
+| Command | `Ocx` method | Result type | Tier |
+| --- | --- | --- | --- |
+| `ocx self activate` | `Ocx.self_activate` | `Raw` | raw |
+| `ocx self setup` | `Ocx.self_setup` | `SelfSetupData` | typed |
+| `ocx self update` | `Ocx.self_update` | `Raw` | raw |
 
-## Config tier — `Ocx.config`
+## Shell commands
 
-The corporate managed-config surface.
+| Command | `Ocx` method | Result type | Tier |
+| --- | --- | --- | --- |
+| `ocx shell` | `Ocx.shell` | `Raw` | passthrough |
+| `ocx shell allow` | `Ocx.shell_allow` | `None` | typed |
+| `ocx shell completion` | `Ocx.shell_completion` | `Raw` | raw |
+| `ocx shell revoke` | `Ocx.shell_revoke` | `None` | typed |
+| `ocx shell state` | `Ocx.shell_state` | `Raw` | raw |
 
-| ocx command | SDK method | Tier |
-|---|---|---|
-| `ocx config setup` | [`config.setup`](api.md#ocx_sdk.ConfigCommands.setup) | T1 |
-| `ocx config update` | [`config.update`](api.md#ocx_sdk.ConfigCommands.update) | T1 |
-| `ocx config test`, `ocx config push` | — | T2 |
+## Launcher commands
 
-## Index tier
+| Command | `Ocx` method | Result type | Tier |
+| --- | --- | --- | --- |
+| `ocx launcher exec` | `Ocx.launcher_exec` | `Raw` | passthrough |
+| `ocx launcher shim` | `Ocx.launcher_shim` | `Raw` | passthrough |
 
-| ocx command | SDK method | Tier |
-|---|---|---|
-| `ocx index update/catalog/list/sync/regenerate` | — | T2, whole group |
+## Direnv commands
 
-## Patch tier — `Ocx.patch`
-
-| ocx command | SDK method | Tier |
-|---|---|---|
-| `ocx patch sync` | [`patch.sync`](api.md#ocx_sdk.PatchCommands.sync) | T1 |
-| `ocx patch publish/test/freeze/why` | — | T2 |
-
-## Self tier
-
-| ocx command | SDK method | Tier |
-|---|---|---|
-| `ocx self setup`, `ocx self update` | — | T2 |
-| `ocx self activate` | — | T3, shell-session |
-
-The SDK never calls `self setup`, `self activate`, or anything else that
-mutates the machine outside `$OCX_HOME` — see
-[bootstrap](../guide/bootstrap.md) for what `ensure()` does instead.
-
-## Provisioning — not an ocx command
-
-[`bootstrap.ensure`](api.md#ocx_sdk.ensure) is a Python-only layer
-above the CLI: it resolves, downloads, verifies, and caches an ocx binary,
-then returns its path. See [bootstrap](../guide/bootstrap.md).
+| Command | `Ocx` method | Result type | Tier |
+| --- | --- | --- | --- |
+| `ocx direnv export` | `Ocx.direnv_export` | `Raw` | raw |
+| `ocx direnv init` | `Ocx.direnv_init` | `None` | typed |
