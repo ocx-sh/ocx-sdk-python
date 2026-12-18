@@ -23,6 +23,9 @@ what the first planning run discovered.
   `crates/ocx_lib/src/cli/exit_code.rs`.
 - Constitution: none declared.
 
+- Discussions: `.agents/discussions/` (the default home `hex status --json`
+  reports; recorded by `/hex-discuss` on 2026-12-18).
+
 ## Preferences
 
 Not instantiated — no `/hex-init` run yet. Shipped class defaults apply
@@ -31,6 +34,16 @@ configured; the 0.2.0 planning run used `codex:rescue` as the cross-model seat
 and announced the substitution.
 
 ## Memory
+
+- **Discussion handed off → loop (2026-12-18):**
+  `.agents/discussions/sdk-family-rebuild.md` — rebuild of the SDK on the
+  family contract and `ocx` 0.7.0, with a Python backend for `ocx-sdkgen`.
+  23 items settled by the owner on 2026-12-17. Next: `/hex-loop
+  .agents/discussions/sdk-family-rebuild.md`, goal branch
+  `hex/sdk-family-rebuild`. Research for it:
+  `.agents/research/research_rust_sdk_reference_map.md`,
+  `.agents/research/research_python_sdk_state_inventory.md`,
+  `.agents/research/research_python_generated_sdk_prior_art.md`.
 
 - **Active plan:** `.claude/artifacts/plan-0.2.0-ocx-0.6-adoption.md` —
   ocx-sdk-python 0.2.0 adopting ocx 0.6.0. Executed 2026-08-31 at tier high:
