@@ -1,0 +1,35 @@
+version: '3'
+
+tasks:
+  generate:
+    desc: Regenerate src/ocx_sdk/_generated/ from the generator the pyproject.toml record names (SDKGEN_SOURCE=<ocx checkout> overrides)
+    cmds:
+      - "{{.PYTHON}} scripts/sdkgen_check.py generate"
+
+  check:
+    desc: Regenerate into an empty directory and report every missing, extra or differing file in src/ocx_sdk/_generated/
+    cmds:
+      - "{{.PYTHON}} scripts/sdkgen_check.py check"
+
+  digest-check:
+    desc: Fail unless src/ocx_sdk/_generated/ hashes to generated-sha256 (plain Python, no generator)
+    cmds:
+      - "{{.PYTHON}} scripts/sdkgen_check.py digest"
+
+  repin:
+    desc: Move the generator record, then prove a byte-identical regeneration (task sdkgen:repin SHA=<40 hex> or IMAGE=<ref>:<tag>@sha256:<64 hex>)
+    preconditions:
+      - sh: test -n "{{.SHA}}{{.IMAGE}}"
+        msg: "sdkgen:repin needs SHA=<40 hex> or IMAGE=<ref>:<tag>@sha256:<64 hex>"
+    cmds:
+      - "{{.PYTHON}} scripts/sdkgen_check.py repin {{if .SHA}}--sha {{.SHA}}{{else}}--image {{.IMAGE}}{{end}}"
+
+  corpus-check:
+    desc: Compare tests/conformance/ and tests/fixtures/contract/ with their PROVENANCE and the recorded generator corpus
+    cmds:
+      - "{{.PYTHON}} scripts/corpus_check.py"
+
+  additive-proof:
+    desc: Prove an optional flag and field regenerate with no griffe break and a required positional is a break
+    cmds:
+      - "{{.UV}} run {{.PYTHON}} scripts/additive_contract.py"

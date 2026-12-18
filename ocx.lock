@@ -1,14 +1,15 @@
 [metadata]
-lock_version = 3
+lock_version = 4
 declaration_hash_version = 1
-declaration_hash = "sha256:ca0c9b96a865dacf2575dacd66d52567ab9a72bcb9c39e1b5182bf531bdb3c7c"
-generated_by = "ocx 0.6.5"
-generated_at = "2026-10-11T20:27:59Z"
+declaration_hash = "sha256:a3ae9e86ef748e553c8c4044e1cf2687c02300a17d3ea6bd2c23c1087b6a8fa5"
+generated_by = "ocx 0.6.8"
+generated_at = "2026-12-18T04:18:28Z"
 
 [[tool]]
 name = "task"
 group = "default"
 repository = "ocx.sh/go-task/task"
+declared = "ocx.sh/go-task/task:3.53.1"
 
 [tool.platforms]
 "darwin/amd64" = "sha256:958d2f88bec42ed62b3ab8e0435bffe5cecdfdad43055c3a8e7ec376564c4886"
@@ -22,6 +23,7 @@ repository = "ocx.sh/go-task/task"
 name = "node"
 group = "docs"
 repository = "ocx.sh/nodejs/node"
+declared = "ocx.sh/nodejs/node:24.21.0"
 
 [tool.platforms]
 "darwin/amd64" = "sha256:6eeb00b315b7b6a08327d036d816fd2f7ad753851fae7c796f5b5e2de047c862"
@@ -35,6 +37,7 @@ repository = "ocx.sh/nodejs/node"
 name = "pnpm"
 group = "docs"
 repository = "ocx.sh/pnpm/pnpm"
+declared = "ocx.sh/pnpm/pnpm:11.28.5"
 
 [tool.platforms]
 "darwin/arm64" = "sha256:77b1355459aff0a6c31dd866015c6cbe4fd9cf8471ae46655bf5eadee64dccc3"
@@ -48,6 +51,7 @@ repository = "ocx.sh/pnpm/pnpm"
 name = "uv"
 group = "docs"
 repository = "ocx.sh/astral-sh/uv"
+declared = "ocx.sh/astral-sh/uv:0.13.0"
 
 [tool.platforms]
 "darwin/amd64" = "sha256:3019a84eccc4cd68eda3da6a379ae0b9d4517bce40c17c2a654854c7da84b4cd"
@@ -63,6 +67,7 @@ repository = "ocx.sh/astral-sh/uv"
 name = "actionlint"
 group = "lint"
 repository = "ocx.sh/actionlint/actionlint"
+declared = "ocx.sh/actionlint/actionlint:1.7.12"
 
 [tool.platforms]
 "darwin/amd64" = "sha256:6f439b6d7556a3824840608eaed7416177ade18d9cfa12eb7c3831caf2f44e3f"
@@ -76,6 +81,7 @@ repository = "ocx.sh/actionlint/actionlint"
 name = "gitleaks"
 group = "lint"
 repository = "ocx.sh/gitleaks/gitleaks"
+declared = "ocx.sh/gitleaks/gitleaks:8.30.1"
 
 [tool.platforms]
 "darwin/amd64" = "sha256:34091f2a708065187d4ecd5173cc0e66aea3c1481df0e5f91e3b32fab9c4adcc"
@@ -88,19 +94,21 @@ repository = "ocx.sh/gitleaks/gitleaks"
 name = "grim"
 group = "lint"
 repository = "ocx.sh/grimoire/cli"
+declared = "ocx.sh/grimoire/cli:0.17.2"
 
 [tool.platforms]
-"darwin/amd64" = "sha256:4500862653390bbebd11ed5f6f70ec6d60b8a14a82b8a144156f36ca6f20f55f"
-"darwin/arm64" = "sha256:f19647fabf9bdf82e4151669b6c2b8fbc1f0904c93d20e3f4f6fca968c6adcae"
-"linux/amd64" = "sha256:2ef5983e907167704b14505fc9a4d0bfdc41ad0413d52cbf0621721616111cf7"
-"linux/arm64" = "sha256:1831d9efc4af07333783556f6aa2b246149e0d1bc685fcd929137264103f3814"
-"windows/amd64" = "sha256:ec6f779fd9b9a4c429feb1a841d410b210934a2c013cf7eb3732302ef2a9eb4a"
-"windows/arm64" = "sha256:bcfb88fc6063a6b0808b78a1a943a6c2de633f896747e81e1029651d75c70044"
+"darwin/amd64" = "sha256:ff410cda43ff6b6d388bc0afcf14fd222fdb57f9fba28cd9161dbf83a7ad7b57"
+"darwin/arm64" = "sha256:24f454cc66cc22db16e1d56603bcc8d49799b2414b196e213d62090a834445dd"
+"linux/amd64" = "sha256:5a3fd82eb724d432722aa6031fe6726a5e5097844a740dce216d6565249cc7af"
+"linux/arm64" = "sha256:ecd840d0715d68f2d78400d2da7eacd58ef3265c7e8f5fed1443388dd9aa8f30"
+"windows/amd64" = "sha256:ac1699c2c2a96447c70cab76999965f0cfa4bae301caaf6177199f0f64c8c606"
+"windows/arm64" = "sha256:51b122967ad49cc55c005cd9d584e4b0d5b103b51730ed5023322e73e22acf93"
 
 [[tool]]
 name = "lychee"
 group = "lint"
 repository = "ocx.sh/lychee/lychee"
+declared = "ocx.sh/lychee/lychee:0.24.2"
 
 [tool.platforms]
 "darwin/amd64" = "sha256:69d2e005250872a67fc687cb88423baf25a496d5f2017aaacce7337d8dd4ef41"
@@ -113,6 +121,7 @@ repository = "ocx.sh/lychee/lychee"
 name = "prek"
 group = "lint"
 repository = "ocx.sh/prek/prek"
+declared = "ocx.sh/prek/prek:0.5.5"
 
 [tool.platforms]
 "darwin/amd64" = "sha256:bd306a2ea4bef50c4118941ceafc274c460a77441c02081242f816a2882e7c32"
@@ -123,9 +132,23 @@ repository = "ocx.sh/prek/prek"
 "windows/arm64" = "sha256:ed750a879ca31ef63675eccd7d182a549c9ea5d375ca5a6404f308babc6d1b0c"
 
 [[tool]]
+name = "sdkgen"
+group = "lint"
+repository = "ghcr.io/ocx-sh/ocx/sdkgen"
+declared = "ghcr.io/ocx-sh/ocx/sdkgen:0.7.0-canary_20261218035023"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:a14fffabde1e1fbf7a4a46432b7d00d07c72d139ea91acfab6f2499e2b36bdcc"
+"darwin/arm64" = "sha256:aa9bc9667412b65e9d3df1e3614342a9ac79acdf916cf86300e094702373e680"
+"linux/amd64" = "sha256:ca9b8f24f3c559990f9dc165e9fd1331907969eaad5a621659f180439629e43f"
+"linux/arm64" = "sha256:bfb8e7dec5a4fe053a51860ca750343e7f4d3cafedb681da0ad30b86a799d6c7"
+"windows/amd64" = "sha256:919bd455a23adaa8e6b441ce53d97c16b8c538eaff4f2bc24d33e704249acbf9"
+
+[[tool]]
 name = "uv"
 group = "lint"
 repository = "ocx.sh/astral-sh/uv"
+declared = "ocx.sh/astral-sh/uv:0.13.0"
 
 [tool.platforms]
 "darwin/amd64" = "sha256:3019a84eccc4cd68eda3da6a379ae0b9d4517bce40c17c2a654854c7da84b4cd"
@@ -141,6 +164,7 @@ repository = "ocx.sh/astral-sh/uv"
 name = "git-cliff"
 group = "release"
 repository = "ocx.sh/git-cliff/git-cliff"
+declared = "ocx.sh/git-cliff/git-cliff:2.14.2"
 
 [tool.platforms]
 "darwin/amd64" = "sha256:a00b3362112420302cc991973b09f3bea506f774ebf56395c63701540b0e1ad7"
@@ -151,9 +175,38 @@ repository = "ocx.sh/git-cliff/git-cliff"
 "windows/arm64" = "sha256:2a6cd5be4e38a61f1295871321487f1e2e2fd4d9f3dea2368898625f7a5b1f9a"
 
 [[tool]]
+name = "ocx"
+group = "test"
+repository = "ocx.sh/ocx/cli"
+declared = "ocx.sh/ocx/cli:0.7.0-canary_20261215193821"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:13eec287a26249e7ad134242bd3aa711f5f643d0c51c726e00b76d2ca760d35c"
+"darwin/arm64" = "sha256:d3a63fb2d9effbb2b2e986b99ebcf2ad862f58c09d5a918e2fc23d4a212e4bcb"
+"linux/amd64" = "sha256:49509346b0003d6563a259325296f17d5cb0a0e1e40f6967bb2780b24a9c7174"
+"linux/arm64" = "sha256:38b4a09ca091db6bc70e5e3301d1f7339b1bccdb9d455f889fad8e4134375c4d"
+"windows/amd64" = "sha256:1c450b506a100d0d48531cd3ca03e4e0b7061a594938f2f152d4415b9a6d574a"
+"windows/arm64" = "sha256:fd5f787542455dfa51ff745967cd52a7e9fc5def30e52bc7440d13e53df88bba"
+
+[[tool]]
+name = "ocx-previous"
+group = "test"
+repository = "ocx.sh/ocx/cli"
+declared = "ocx.sh/ocx/cli:0.6.8_20261115222333"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:f1274ea8dadc4f7eee690ecfa0ea9535f7ee0b5129ad072b89a51db494f7337a"
+"darwin/arm64" = "sha256:3b9332bb29d001fa092a2d7931ffc4e944073050ab97ae78048e4e34079c3f58"
+"linux/amd64" = "sha256:06f825a29e1c899ca75139af2b6622d21748c569bf023f4445017a61ce6148ff"
+"linux/arm64" = "sha256:058f110b4e3abdf503efa94168b601b662d981d5131e08a31b93c9c90fd2e96a"
+"windows/amd64" = "sha256:59dfb86e7e8e504a0eadad2a450910ac61d2ab92074c4bd12e9782983f54583c"
+"windows/arm64" = "sha256:e02631668c2f14683900fd5a8cb6e144ce28a95a96833c78c826671252a4c50c"
+
+[[tool]]
 name = "uv"
 group = "test"
 repository = "ocx.sh/astral-sh/uv"
+declared = "ocx.sh/astral-sh/uv:0.13.0"
 
 [tool.platforms]
 "darwin/amd64" = "sha256:3019a84eccc4cd68eda3da6a379ae0b9d4517bce40c17c2a654854c7da84b4cd"

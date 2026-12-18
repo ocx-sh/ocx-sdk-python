@@ -1,0 +1,126 @@
+version: '3'
+
+# The registry digest below is shared with the sibling ocx-sdk-rust/taskfiles/test.taskfile.yml; move both together.
+tasks:
+  tools:
+    desc: Fail naming the install command when ocx, uv or python is missing
+    internal: true
+    silent: true
+    preconditions:
+      - sh: command -v ocx >/dev/null 2>&1
+        msg: "ocx is missing; install it with: curl -sSL https://setup.ocx.sh | sh"
+      - sh: command -v uv >/dev/null 2>&1 || {{.UV}} --version >/dev/null 2>&1
+        msg: "uv is missing; install it with: ocx pull -g test (uv is bound in group test), or see https://docs.astral.sh/uv/getting-started/installation/"
+      - sh: command -v {{.PYTHON}} >/dev/null 2>&1
+        msg: "{{.PYTHON}} is missing; install Python 3.12 or newer from https://www.python.org/downloads/"
+
+  binary:
+    desc: "Print the absolute path of a binding's binary (task test:binary BINDING=ocx)"
+    deps: [tools]
+    requires:
+      vars: [BINDING]
+    silent: true
+    cmds:
+      - |
+        set -eu
+        ref=$({{.PYTHON}} - '{{.BINDING}}' <<'PY'
+        import sys, tomllib
+        name = sys.argv[1]
+        with open("ocx.toml", "rb") as handle:
+            tools = tomllib.load(handle)["group"]["test"]["tools"]
+        if name not in tools:
+            sys.exit(f"test:binary: no binding {name!r} in [group.test.tools]; known: {', '.join(sorted(tools))}")
+        print(tools[name], end="")  # a Windows line end would leave a carriage return in `ref`
+        PY
+        )
+        ocx pull -g test >&2
+        root=$(ocx --format json package which "$ref" | {{.PYTHON}} -c 'import json,sys; print(next(iter(json.load(sys.stdin)["paths"].values()))["path"], end="")')
+        for candidate in "$root/content/bin/ocx" "$root/content/bin/ocx.exe"; do
+          if [ -f "$candidate" ]; then echo "$candidate"; exit 0; fi
+        done
+        echo "test:binary: no ocx binary below $root/content/bin" >&2
+        exit 1
+
+  unit:
+    desc: Unit tier under coverage (PY=<version> picks the interpreter)
+    deps: [tools]
+    cmds:
+      - '{{.UV}} run {{if .PY}}--python {{.PY}} {{end}}coverage run -p -m pytest tests/unit tests/docs --ignore=tests/docs/test_examples.py --junitxml={{.JUNIT}}/unit{{if .PY}}-py{{.PY}}{{end}}.xml {{.CLI_ARGS}}'
+
+  conformance:
+    desc: Conformance corpus tests (PY=<version> picks the interpreter)
+    deps: [tools]
+    cmds:
+      - '{{.UV}} run {{if .PY}}--python {{.PY}} {{end}}pytest tests/conformance --junitxml={{.JUNIT}}/conformance{{if .PY}}-py{{.PY}}{{end}}.xml {{.CLI_ARGS}}'
+
+  bootstrap:
+    desc: Provision tests against the local TLS server, no registry (PY=<version> picks the interpreter)
+    deps: [tools]
+    cmds:
+      - '{{.UV}} run {{if .PY}}--python {{.PY}} {{end}}coverage run -p -m pytest tests/bootstrap --junitxml={{.JUNIT}}/bootstrap{{if .PY}}-py{{.PY}}{{end}}.xml {{.CLI_ARGS}}'
+
+  integration:
+    desc: Run the integration suite once per ocx.sh/ocx/cli binding of [group.test.tools] against a local registry (needs docker)
+    deps: [tools]
+    cmds:
+      - task: registry-run
+        vars:
+          CMD: '{{.UV}} run {{.PYTHON}} scripts/run_bindings.py'
+
+  registry-run:
+    desc: Run CMD with a pinned local registry up and OCX_SDK_TEST_REGISTRY set (needs docker)
+    internal: true
+    deps: [tools]
+    requires:
+      vars: [CMD]
+    vars:
+      REGISTRY_PORT: '{{.REGISTRY_PORT | default "5000"}}'
+    env:
+      REGISTRY_PORT: '{{.REGISTRY_PORT}}'
+    preconditions:
+      - sh: docker info >/dev/null 2>&1
+        msg: "test:registry-run needs a running docker daemon; install docker from https://docs.docker.com/engine/install/ and start it"
+    cmds:
+      - |
+        set -eu
+        # registry:2 (a tag), pinned by the index digest.
+        image='registry@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373'
+        port="$REGISTRY_PORT"
+        {{.PYTHON}} - "$port" <<'PY'
+        import os, socket, sys
+        with socket.socket() as s:
+            # TIME_WAIT sockets of a previous run must not read as busy; only a listener does. Not on Windows,
+            # where SO_REUSEADDR would let the bind succeed over a live listener.
+            if os.name == "posix":
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                s.bind(("127.0.0.1", int(sys.argv[1])))
+            except OSError:
+                sys.exit(f"test:registry-run: host port {sys.argv[1]} is busy; pass REGISTRY_PORT=<free port>")
+        PY
+        name="ocx-sdk-python-test-registry-$$"
+        trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+        docker run -d --name "$name" -p "127.0.0.1:$port:5000" "$image" >/dev/null
+        # The container answers /v2/ a moment after `docker run` returns: wait for it, bounded, before any test runs.
+        {{.PYTHON}} - "$port" <<'PY'
+        import sys, time, urllib.request
+        url = f"http://127.0.0.1:{sys.argv[1]}/v2/"
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                urllib.request.urlopen(url, timeout=2).close()
+                break
+            except OSError as error:
+                if time.monotonic() > deadline:
+                    sys.exit(f"test:registry-run: the registry did not answer {url} within 30 s ({error})")
+                time.sleep(0.5)
+        PY
+        export OCX_SDK_TEST_REGISTRY="localhost:$port"
+        export OCX_INSECURE_REGISTRIES="localhost:$port"
+        {{.CMD}}
+
+  integration-free:
+    desc: The integration tests that need no local registry, once per binding (the deep tier on every OS); needs network for `ocx pull`, no container
+    deps: [tools]
+    cmds:
+      - '{{.UV}} run {{.PYTHON}} scripts/run_bindings.py --registry-free'

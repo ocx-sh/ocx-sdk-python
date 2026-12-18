@@ -1,0 +1,21 @@
+{
+  "schema_version": 2,
+  "version": "0.7.0",
+  "default_registry": "ocx.sh",
+  "platforms": [
+    {
+      "architecture": "amd64",
+      "os": "linux",
+      "os.features": [
+        "libc.glibc"
+      ]
+    }
+  ],
+  "features": [
+    "libc.glibc"
+  ],
+  "libc": [
+    "libc.glibc"
+  ],
+  "ocx_home": "/home/conformance/.ocx"
+}

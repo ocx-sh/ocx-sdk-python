@@ -1,0 +1,9 @@
+binding: ocx.sh/ocx/cli:0.7.0-canary_20261215193821 (reports "ocx 0.7.0-canary+20261215193821")
+script: scripts/capture_env_cases.py
+registry: registry@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373, a throwaway local container the script removes
+rows: `ocx --format json package env -p any <packages>`, the `package` field (a bundle digest) dropped
+result: `ocx package exec -p any <packages> -- /usr/bin/env -0` over the case's base environment, reduced to the base keys and the row keys
+gap: this binding reports every `default` declaration as kind `constant` in its rows (`value_kind` maps `Constant | Default` to `ValueKind::Constant` in crates/ocx_package/src/metadata/env/apply.rs, ocx commit 06ee5d39177f05f2b205b9c2fa4c00f3879de4a3), so cases with `declares_default: true` carry no `default` row and their rows alone do not reproduce `result` (default-set keeps the base value); default-two-packages keeps one row, the last-declared package's value
+reproducible: a second capture run was byte-identical to the first (git diff --stat of this directory is empty)
+format: <sha256>  <path relative to this directory>
+d596b4b148248c3edaeee87564b70fc77986f00f1ceacfdf2da2bd7fa3442ebb  cases.json

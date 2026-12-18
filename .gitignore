@@ -23,10 +23,6 @@ htmlcov/
 # OCX caches
 .ocx/
 
-# Acceptance-tier TLS material — docker/certs/generate.sh writes it
-docker/certs/*.crt
-docker/certs/*.key
-docker/certs/*.srl
 
 # Editor / OS
 .DS_Store
@@ -35,7 +31,6 @@ docker/certs/*.srl
 site/node_modules/
 site/dist/
 site/.astro/
-site/.lighthouseci/
 # Generated from docs/ by site/scripts/gen-content.mjs
 site/src/content/docs/
 
@@ -44,7 +39,7 @@ site/src/content/docs/
 .lycheecache
 .agents/worktrees/
 
-# direnv local activation state (.envrc itself IS tracked)
+# direnv local activation state
 .direnv/
 
 # CI reports (JUnit XML, written by the baseline ci:* tasks)

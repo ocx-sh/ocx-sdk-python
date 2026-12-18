@@ -1,60 +1,47 @@
 <!-- doc_type: how-to -->
 <!-- doc_tier: everyday -->
 
-# Resolve and pull for another platform
+# Lock for another platform
 
-Resolve a project's lock, preview a pull or compose an environment for a
-platform other than the host, for example `linux/arm64` from a macOS laptop.
-This page follows the cross-platform need in the
-[docs use-case note](https://github.com/ocx-sh/ocx-sdk-python/blob/main/.agents/research/docs-use-cases.md).
+This page shows how to lock a project for a platform other than the one you
+run on.
+An example is a build on Linux amd64 for a Linux arm64 target.
+You need a local registry at `localhost:5000`, allowed over plain HTTP through
+`OCX_INSECURE_REGISTRIES=localhost:5000`. The examples use the package
+`localhost:5000/docs/hello:1.0.0`, a bundle whose `bin/hello` prints `hello`.
 
-You need an `ocx` binary and a project with an `ocx.toml`. The first step
-creates a throwaway one.
+## Lock a platform
 
-## Lock for the target
+Pass the platform to `LockArgs`.
+It is spelled `os/arch`, with an optional variant and `+feature` suffix.
+Each lock entry maps every platform it records to the leaf digest for it.
+The package here is platform neutral, so its one digest is keyed `any`.
 
-`ocx.lock` already records one digest per platform. Resolve for a specific
-one by passing `platform=` as an `os/arch` string:
-
-```python-contract
-import tempfile
+```python-run
+# doc: platform-lock
 from pathlib import Path
 
-from ocx_sdk import Ocx
+from ocx_sdk import LockArgs, Ocx
+from ocx_sdk.types import LockReport
 
-root = Path(tempfile.mkdtemp())
-(root / "ocx.toml").write_text('[tools]\ntask = "ocx.sh/go-task/task:3"\n')
-project = Ocx().project(root)
-project.lock(platform="linux/arm64")
-print(sorted(project.status().groups["default"].tools["task"].platforms))
+Path("ocx.toml").write_text('[tools]\nhello = "localhost:5000/docs/hello:1.0.0"\n')
+
+ocx = Ocx.discover()
+report = ocx.lock(LockArgs(platform="linux/arm64")).decode(LockReport)
+for entry in report.items:
+    for platform, digest in entry.platform_digests.items():
+        print(f"{entry.name} on {platform}: {digest}")
 ```
 
-The last line lists every platform the lock covers, such as `linux/arm64` and
-`windows/amd64`.
-
-## Preview a pull
-
-`pull(dry_run=True)` reports what a pull would fetch and writes nothing. It
-returns one `DryRunEntry` per package:
-
-```python-contract
-for entry in project.pull(dry_run=True, platform="linux/arm64"):
-    print(entry.package, entry.status)
+<!-- output: platform-lock -->
+```text
+hello on any: sha256:<digest>
 ```
 
-A `status` of `would-fetch` means the package is not cached yet.
+`AddArgs`, `PullArgs`, `EnvArgs` and `InspectArgs` take the same `platform`.
+A package that ships one build for each platform records one digest for each.
 
-## Use the same argument elsewhere
+## Next reading
 
-`update`, `env`, `inspect` and the package-tier calls accept `platform=` too.
-The [command map](../reference/command-map.md) lists them. A binary built for
-another platform cannot run on the host, so use `exec` only with the host
-platform.
-
-For `ocx` itself, [`bootstrap.ensure()`](bootstrap.md) picks the archive for
-the host OS and architecture, so it needs no argument.
-
-## See also
-
-- [Projects and toolchains](projects.md): the lifecycle methods.
-- [Reproduce a toolchain in CI](reproducible-ci.md): lock checks.
+- [Declare a toolchain](projects.md): create the project and lock it.
+- [Run pinned tools](run-pinned-tools.md): pull and run the locked tools.

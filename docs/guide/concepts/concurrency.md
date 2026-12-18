@@ -1,133 +1,118 @@
 <!-- doc_type: explanation -->
 
-# Concurrency & timeouts
+# Concurrency and timeouts
 
-## Handles are frozen and cache-free
+This page explains what you can share between threads, how a call ends early,
+and when the SDK retries.
+Read it before you use one client from many threads or from an `asyncio`
+program.
 
-`Ocx`, `Project`, and the command namespaces (`package`, `config`, `patch`)
-hold no mutable state. The only thing captured at construction is the
-resolved binary path — discovery runs once, in `Ocx.__init__`, never again,
-not even when [`with_config`](../../reference/api.md#ocx_sdk.Ocx.with_config)
-derives a new handle from an existing one. Every call composes its own argv
-and its own child environment from scratch (the host environment is
-snapshotted fresh, `dict(source)`, at spawn time — no stored reference
-survives between calls). That combination is what makes a handle safe to
-share across threads, `asyncio` tasks, and event loops without a lock: there
-is no shared mutable state to protect.
+## Clients are immutable
 
-The one exception, and it is deliberately benign: the compatibility gate
-(see [Compatibility](compatibility.md)) memoizes into a one-slot cell shared
-by every handle derived from one construction. Two threads racing the first
-typed call may both probe `ocx version` and both write the same answer — a
-harmless double-check, not a correctness bug.
+An `Ocx` client holds no mutable state of its own.
+It stores the path of the binary, the environment overrides, the global options,
+the limits and the cancel token.
+Each `with_*` method returns a new client and leaves the first one unchanged.
 
-## `on_log` and concurrent pump threads
+Every call builds its own argument list and its own child environment.
+The host environment is read at spawn time.
+Nothing from one call survives into the next.
 
-`Ocx(on_log=callback)` fires `callback` from a per-spawn stderr pump thread,
-one thread per running sync call. Concurrent calls mean concurrent,
-unserialized invocations of the same callback — it must be thread-safe.
-Python's stdlib `logging` module qualifies out of the box, which is why
-`callback=logger.info`-shaped usage is the common case. **`on_log` is
-rejected outright on `*_async` paths** in v0.1: the async pump would have to
-fire the callback on the event loop, where a blocking callback stalls
-everything else running on it. A deliberate async streaming contract is
-future work, not an accidental one shipped early.
+You can therefore share one client across threads without a lock.
+There is no mutable state to protect.
 
-## `ComposedEnv.activate()` is the one process-global exception
+One cell is shared on purpose.
+A client and every client derived from it share one handshake cell, guarded by a
+lock.
+The first typed call runs `ocx version` and stores the answer.
+Derived clients reuse it, so a `with_*` chain never reruns the check.
+See [Check the ocx version](../check-ocx-version.md).
 
-Everything above is per-call and lock-free *except*
-[`ComposedEnv.activate()`](../../reference/api.md#ocx_sdk.ComposedEnv.activate),
-which by its nature mutates `os.environ` — a genuinely process-global
-resource. It is single-owner: a second, overlapping `activate()` call raises
-`RuntimeError` rather than nesting, and there is no lock, because
-serializing callers would fake a safety property (queued, ordered access)
-the API doesn't actually provide. Concurrent code should read
-`ComposedEnv.mapping` instead and pass it explicitly wherever an environment
-mapping is accepted — see [Projects & toolchains](../projects.md#env-composition-envreport--composedenv).
+## Async programs
+
+The API is blocking.
+An `asyncio` program calls it through `asyncio.to_thread`.
+Each call holds one worker thread until the child exits.
+
+Pass a `CancelToken` to stop a call from outside.
+Call `cancel()` on the token from any thread.
+Cancelling the awaiting task alone does not stop the child, because the worker
+thread keeps running.
+
+## Stderr handlers
+
+`with_stderr_handler` registers a function that receives the child's stderr.
+It runs on the calling thread before the call returns, once for each process
+that wrote stderr.
+Calls on different threads run your handler on those threads, so it must be
+thread-safe.
+A handler built on the standard `logging` module qualifies.
+The bytes are the child's own, and nothing in them is redacted.
+
+## Timeouts and cancellation
+
+`Limits.timeout` sets a deadline for one call.
+It counts from the process start.
+It is unset by default.
+
+When the deadline passes, or the cancel token fires, the SDK interrupts the
+child.
+It waits `Limits.cancel_grace` seconds, then kills the child and its whole
+process tree.
+The call raises `TimedOutError` or `CallCancelledError`.
+
+Two reader threads drain stdout and stderr under the `Limits` size caps.
+A child that writes more than a cap raises `OutputTooLargeError`.
+The SDK does not hold unbounded output in memory.
+
+On Windows the interrupt is `CTRL_BREAK_EVENT`, and the tree kill uses a Job
+Object that closes with the call.
+On POSIX the SDK signals the child's process group.
 
 ## Retries
 
-[`RetryPolicy`](../../reference/api.md#ocx_sdk.RetryPolicy) only ever
-retries what ocx itself classified as transient — exit code `75` by
-default (`retry_on`), the taxonomy described in full on the
-[environment & exit codes](../../reference/environment.md#exit-codes) page.
-A few things are true regardless of policy:
+`RetryPolicy` retries only what the wire marks as transient.
+`is_retryable` is true for a `CommandError` whose `retryable` flag is set, and
+for an exit with status 75.
+It never reads the message text.
 
-- **`timeout` is per attempt**, not for the whole retry sequence — the
-  worst case is `attempts × timeout + Σ backoff`.
-- **Auth failures, checksum mismatches, and `401`/`403`/`404` are never
-  retried**, whatever `retry_on` says — retrying those wastes an attempt on
-  a failure retrying cannot fix.
-- **`Ocx.login`** and **`package.push`** default their per-call `retry` to
-  `None` regardless of session configuration: a timed-out login exits `75`,
-  and re-sending credentials on a timeout is exactly the mistake the
-  never-retry-auth rule exists to prevent; a push is a registry write, and
-  a retried timeout risks publishing twice. Pass `retry=` explicitly on
-  either call to opt back in.
-- **Child processes started through `exec` or `spawn` are never
-  retried**, ever — there is no session policy that reaches them. Retrying
-  a build step could re-run side effects the first attempt already caused.
-- A retry's delay is full jitter (drawn uniformly from `[0, delay]`), and a
-  server's `Retry-After` header is honored up to its own ceiling
-  (`max_retry_after`) rather than truncated to `max_backoff` — truncating it
-  would hammer a registry that just asked for room.
+Four rules hold whatever the policy says.
 
-## Timeouts & cancellation
+- **The policy bounds attempts, not time.** A `Limits.timeout` applies to each
+  attempt.
+  The worst case is the attempts times the timeout, plus the waits.
+- **Mutating commands are not retried.** A command in `contract.MUTATING`
+  retries only when you set `mutating=True`.
+  A retried push could publish twice.
+- **Child runs are never retried.** A command in `contract.PASSTHROUGH` runs
+  your own program.
+  Retrying it could repeat side effects.
+- **Unknown commands are never retried.** The SDK classifies a retry by the
+  failing command's own name.
 
-Enforcement on POSIX: `communicate(timeout)`, then `terminate()`, a grace
-period, then `kill()` — sent to the child's whole process group. Expiry
-raises [`OcxTimeoutError`](../../reference/api.md#ocx_sdk.OcxTimeoutError)
-carrying the argv and whatever stderr was captured before the kill. Timeouts
-are not retried by default, for the same reason auth failures aren't: a
-timeout says nothing about whether retrying would help.
+The wait before retry `n` is drawn uniformly from zero up to the smaller of
+`max_delay` and `initial_delay * 2 ** (n - 1)`.
+A fired cancel token ends a wait at once, and the call raises
+`CallCancelledError`.
 
-Cancelling an `asyncio` task awaiting an `*_async` call terminates the
-child before `CancelledError` propagates — CPython's own `asyncio` does not
-do this for you ([gh-88050](https://github.com/python/cpython/issues/88050)),
-so the SDK does it explicitly.
-
-Every `*_async` method spawns through `asyncio.create_subprocess_exec`,
-which on Windows needs the Proactor event loop — the default policy since
-Python 3.8. Code that has installed `WindowsSelectorEventLoopPolicy` (a
-leftover from older `asyncio`-plus-`select`-based libraries) makes that call
-raise `NotImplementedError` instead of spawning anything; there is no SDK
-workaround, because subprocess creation on Windows is Proactor-only.
-
-:::warning[Windows: a documented degraded path]
-`capture=False` passthrough deliberately does **not** set
-`CREATE_NEW_PROCESS_GROUP` on Windows, so `Ctrl-C` reaches the child
-naturally — `CTRL_C_EVENT` cannot be scoped to a process group; it
-broadcasts. The tradeoff: timeout enforcement on Windows falls back to
-`TerminateProcess` only, with no graceful phase. `capture=False`
-together with a `timeout` on Windows is a documented degraded
-combination, not an oversight — the two goals (SIGINT forwarding, a
-graceful kill ladder) genuinely conflict there.
-:::
+`retry.run` returns the first value it gets, even a failed outcome.
+It re-raises the last error unchanged when the attempts run out.
 
 ## Output encoding
 
-ocx is a Rust binary, so its own stdout and stderr are always valid UTF-8 —
-the SDK decodes captured output with `.decode("utf-8", "replace")` and
-never sniffs a locale. That guarantee covers only what ocx itself writes: a
-hosted child started through `exec` or `spawn` that writes bytes in
-the host's console codepage (a non-UTF-8 Windows console, say) degrades to
-`�` replacement characters wherever the SDK captures its output. `capture=False`
-sidesteps this entirely — stdio passes through to the terminal raw, never
-decoded by the SDK.
+A call that runs a child returns the child's output as bytes in `Raw`.
+The SDK does not decode it for you.
+Decode it with the encoding your child writes.
 
-`spawn`/`spawn_async` carry no SDK timeout at all — once you have the live
-`Popen` / `Process`, waiting, killing, and pipe-draining are entirely yours,
-exactly as with a bare `Popen`. Orphaned children are a stated non-goal in
-v0.1: nothing here installs `PR_SET_PDEATHSIG` or a Windows Job Object, so a
-`spawn`ed child of a `SIGKILL`'d parent keeps running.
+## Orphaned children
 
-## Scoping configuration: `with_config`
+On POSIX, a child can outlive your process.
+If your process dies by `SIGKILL`, a child it started can keep running.
+Nothing sets a parent-death signal.
+On Windows the Job Object ends the child when your process exits.
 
-[`Ocx.with_config(**overrides)`](../../reference/api.md#ocx_sdk.Ocx.with_config)
-(and its `Project` twin) derives a handle that shares the parent's binary,
-host environment, `on_log`, and compatibility memo — only the named
-`OcxConfig` fields differ. Nothing about deriving a handle re-runs
-discovery, so a `with_config` chain can never end up pointing at a
-different binary than the one it started from. Anything other than
-configuration — a different binary, a different host environment — means
-constructing a fresh `Ocx`, not deriving one.
+## See also
+
+- [Why a wrapper](why-a-wrapper.md): the layers behind these types.
+- [Check the ocx version](../check-ocx-version.md): the version handshake.
+- [Security](security.md): secrets and credentials.

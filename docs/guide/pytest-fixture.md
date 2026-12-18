@@ -3,88 +3,69 @@
 
 # Test against a pinned tool in pytest
 
-Give each test a locked project and run a pinned tool inside it, without
-installing the tool on the test machine. This page follows the "test against a
-pinned tool in pytest" need from the
-[docs use-case note](https://github.com/ocx-sh/ocx-sdk-python/blob/main/.agents/research/docs-use-cases.md).
+This page shows a pytest fixture that gives each test its own `ocx` store.
+A test then pulls a pinned package from a registry and checks its content.
+You need `pytest`, the SDK and an `ocx` binary.
 
-You need `pytest`, the SDK, and an `ocx` binary found through `PATH`,
-`OCX_SDK_EXE` or [`bootstrap.ensure()`](bootstrap.md).
+The example needs a local registry at `localhost:5000`.
+`OCX_INSECURE_REGISTRIES=localhost:5000` allows plain HTTP to it.
+The registry holds the package `localhost:5000/docs/hello:1.0.0`.
+It is a bundle with `bin/hello`, built for platform `any`.
 
-## Write a project factory
+## Write the fixture and the test
 
-Put the setup in one plain function. It writes an `ocx.toml`, locks it and
-returns the `Project` handle:
+Put both in one test file.
+The fixture builds an `Ocx` handle whose `OCX_HOME` sits in the test's
+`tmp_path`, so no test sees the store of another.
 
-```python-contract
-import tempfile
+```python-run
+# doc: pytest-fixture
 from pathlib import Path
 
-from ocx_sdk import Ocx, Project
-
-
-def make_project(root: Path, body: str) -> Project:
-    (root / "ocx.toml").write_text(body)
-    project = Ocx().project(root)
-    project.lock()
-    return project
-
-
-project = make_project(Path(tempfile.mkdtemp()), '[tools]\ntask = "ocx.sh/go-task/task:3"\n')
-assert project.exec(["task", "--version"]).exit_code == 0
-```
-
-The SDK's own contract suite builds its projects the same way in
-`tests/contract/conftest.py`.
-
-## Wrap it in a fixture
-
-```python-no-run
-# illustrative: a fixture only runs under pytest, and its body is the factory above.
 import pytest
 
-from ocx_sdk import Ocx, Project
-
-
-@pytest.fixture(scope="session")
-def ocx() -> Ocx:
-    return Ocx()
+from ocx_sdk import Ocx, PackagePullArgs
+from ocx_sdk.env import OCX_HOME
+from ocx_sdk.session import Session
 
 
 @pytest.fixture
-def project(ocx: Ocx, tmp_path) -> Project:
-    (tmp_path / "ocx.toml").write_text('[tools]\ntask = "ocx.sh/go-task/task:3"\n')
-    handle = ocx.project(tmp_path)
-    handle.lock()
-    return handle
+def ocx(tmp_path: Path) -> Ocx:
+    home = tmp_path / "ocx-home"
+    home.mkdir()
+    return Session().var(OCX_HOME, str(home)).apply(Ocx.discover())
 
 
-def test_task_runs(project: Project) -> None:
-    assert project.exec(["task", "--version"]).exit_code == 0
+def test_hello_comes_from_the_registry(ocx: Ocx) -> None:
+    pulled = ocx.package_pull(PackagePullArgs(["localhost:5000/docs/hello:1.0.0"], platform="any"))
+    package_root = Path(pulled.items[0].path)
+    assert (package_root / "content" / "bin" / "hello").is_file()
 ```
 
-Build the `Ocx` handle once per session. It is frozen and safe to share. Use
-`tmp_path` for the project so tests cannot see each other's lock files.
+Run the file with `pytest -q`.
+The output is one passing test.
+
+<!-- output: pytest-fixture -->
+```text
+.                                                                        [100%]
+1 passed in <duration>
+```
 
 ## Keep the test hermetic
 
-Point the handle at a throwaway store and drop the ambient environment, so a
-developer's shell cannot change the result:
+`Session.var` records one `OCX_*` variable, and `apply` sets it on the handle.
+The rest of the environment stays as it was.
+`Ocx.discover()` takes the binary that `OCX_BINARY_PIN` names, else the first
+`ocx` on `PATH`.
+Every `with_` method of `Ocx` returns a new handle and leaves the old one
+unchanged.
+A session-scoped `Ocx` is therefore safe to share when tests only read from it.
 
-```python-contract
-from ocx_sdk import HostEnv, OcxConfig
+## Next reading
 
-hermetic = Ocx(
-    config=OcxConfig(home=Path(tempfile.mkdtemp())),
-    host_env=HostEnv.minimal(),
-)
-print(hermetic.version())
-```
-
-[`HostEnv.minimal()`](../reference/api.md#ocx_sdk.HostEnv) keeps only `PATH`,
-`HOME` and `TMPDIR`. See [Hermetic CI](hermetic-ci.md) for the other levers.
-
-## See also
-
-- [Run pinned tools from a script](run-pinned-tools.md): the calls the factory uses.
-- [Concurrency and timeouts](concepts/concurrency.md): sharing one handle across threads.
+- [Session configuration](session-config.md): every variable a `Session`
+  sets.
+- [Run pinned tools](run-pinned-tools.md): pull a project's toolchain and run
+  a tool from it.
+- [Hermetic CI](hermetic-ci.md): drop the ambient environment on a build
+  machine.

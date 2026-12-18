@@ -2,9 +2,15 @@
 // Signatures render as plain text with links. The default colours every token in its own <span>
 // (about 100 DOM nodes for one constructor) and the stock Shiki colours miss 4.5:1 contrast on the
 // signature background; both go once the highlight sidecar is empty.
+// A module constant whose value is a whole table (`env.PUBLIC`, 22 KB of HTML) shows `...`: the value
+// is in the source, and docs/reference/environment.md lists it, so the page stays under the HTML budget.
 import { Signature } from 'starlight-pydocs/components';
 
-const { scope, ...props } = Astro.props;
+const MAX_VALUE_JSON = 3000;
+
+const { scope, doc, ...props } = Astro.props;
+const long = doc.object.kind === 'attribute' && JSON.stringify(doc.object.value ?? '').length > MAX_VALUE_JSON;
+const shown = long ? { ...doc, object: { ...doc.object, value: '...' } } : doc;
 ---
 
-<Signature {...props} scope={{ ...scope, highlights: { texts: {} } }} />
+<Signature {...props} doc={shown} scope={{ ...scope, highlights: { texts: {} } }} />

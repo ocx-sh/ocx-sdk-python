@@ -3,39 +3,60 @@
 
 # ocx-sdk
 
-Run pinned developer tools from Python through typed methods, sync or async, with no runtime dependencies.
+Call the `ocx` package manager from Python through typed, blocking methods,
+with no runtime dependencies.
 
 ## Install
 
-`ocx-sdk` drives the [ocx](https://ocx.sh) binary, so you need Python 3.12+ and
-an `ocx` binary, either on `PATH` or fetched by `bootstrap.ensure()`.
+You need Python 3.12 or later and an `ocx` binary on your `PATH`.
+The SDK can also download one for you.
 
-```bash
+<!-- doc-norun: installs from a package index over the network -->
+```bash-norun
 uv add ocx-sdk
 ```
+<!-- /doc-norun -->
 
-:::warning[Pre-1.0: the API may change between minor versions]
-Breaking changes ship without migration shims. Pin to a version, and watch the
-[release notes](https://github.com/ocx-sh/ocx-sdk-python/releases).
-:::
+## Start here
 
-## Start with a task
+- [Make your first call](guide/quickstart.md)
+- [Provide an ocx binary](guide/provide-ocx.md)
 
-- [Run your first pinned tool](guide/quickstart.md): install, get an ocx binary, pull a toolchain and run a tool from it.
-- [Run pinned tools from a script](guide/run-pinned-tools.md): pull a project's toolchain and run its tools, or hand its environment to your own subprocess.
-- [Test against a pinned tool in pytest](guide/pytest-fixture.md): one fixture, one locked project per test.
-- [Reproduce a toolchain in CI](guide/reproducible-ci.md): bootstrap a pinned ocx, then fail the build when the lock drifts.
-- [Resolve for another platform](guide/cross-platform.md): lock and pull for a target other than the host.
-- [Use the async API](guide/async.md): run tools from asyncio without blocking.
-- [Replace a hand-rolled subprocess wrapper](guide/from-subprocess.md): map `subprocess.run(["ocx", ...])` onto typed methods.
-- [Fix an error](guide/troubleshooting.md): find the exception and the next step by exit code.
+## Run tools
+
+- [Lock and pull a project](guide/projects.md)
+- [Run pinned tools from a script](guide/run-pinned-tools.md)
+- [Read a project's environment](guide/project-environment.md)
+- [Test against a pinned tool in pytest](guide/pytest-fixture.md)
+- [Resolve for another platform](guide/cross-platform.md)
+- [Replace a hand-rolled subprocess wrapper](guide/from-subprocess.md)
+- [Publish a package](guide/publish-a-package.md)
+
+## Handle calls and errors
+
+- [Handle errors](guide/handle-errors.md)
+- [Retry calls](guide/retry-calls.md)
+- [Configure a session](guide/session-config.md)
+- [Run calls under asyncio and cancel them](guide/async-and-cancel.md)
+- [Fix an error](guide/troubleshooting.md)
 
 ## Look something up
 
-- [API reference](reference/api.md): every public symbol, generated from docstrings.
-- [Command map](reference/command-map.md): every ocx command and its SDK method.
-- [Environment and exit codes](reference/environment.md): every variable the SDK reads or writes.
-- [Why a wrapper](guide/concepts/why-a-wrapper.md): why the SDK drives the CLI instead of reimplementing it.
+- [API reference](reference/api.md): every public symbol, generated from
+  docstrings.
+- [Command map](reference/command-map.md): every `ocx` command and its SDK
+  method.
+- [Environment](reference/environment.md): every variable the SDK reads or
+  writes.
+- [Exit codes](reference/exit-codes.md): every exit code and its exception.
+- [Why a wrapper](guide/concepts/why-a-wrapper.md): why the SDK drives the CLI
+  instead of reimplementing it.
+
+:::warning[Pre-1.0: the API may change between minor versions]
+Breaking changes ship without migration shims.
+Pin the SDK version, and read the [changelog](changelog.md) before you
+upgrade.
+:::
 
 ## See also
 

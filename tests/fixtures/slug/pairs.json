@@ -1,0 +1,12 @@
+{
+  "upstream": {
+    "hello world": "hello_world",
+    "foo-bar.baz": "foo_bar_baz"
+  },
+  "added": {
+    "": "",
+    "é": "_",
+    "localhost:5000": "localhost_5000",
+    "ghcr.io": "ghcr_io"
+  }
+}

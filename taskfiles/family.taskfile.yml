@@ -1,0 +1,7 @@
+version: '3'
+
+tasks:
+  check:
+    desc: Fail on process spawns outside the generated tree, .message reads, extra dependencies and machine changes in bootstrap
+    cmds:
+      - "{{.PYTHON}} scripts/family_check.py"

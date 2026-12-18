@@ -1,0 +1,5 @@
+repo: https://github.com/ocx-sh/ocx-sdk-rust
+commit: b1e8ff079f7572ff10072e9365c8527c14db4c1f
+source: tests/fixtures/www-setup-knobs.toml
+adapted: names, origins and classes are the source's; the header and the notes are rewritten for this SDK (`Options` fields, `urllib`)
+sha256: d740c5a482f3e05a42996e21e77106c23ebd79e829cde87d1970a09905c7dcc0

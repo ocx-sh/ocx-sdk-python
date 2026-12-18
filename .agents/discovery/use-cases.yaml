@@ -1,0 +1,586 @@
+# Discovery artifact for the docs of ocx-sdk 0.3.0 (the rebuilt SDK, ocx 0.7.0 only).
+# Human-readable plan (inventory, coverage, delete list, IA, examples): docs-plan.md in this directory.
+product_shape: library      # sub-shape: wrapper over a CLI (the ocx binary)
+signal: friction-log-severity
+generated: 2026-12-18
+friction_logs_run: [T02, T06]   # two logs; see docs-plan.md "Evidence limits"
+surface_sources:
+  - entry-point          # the public surface fixed by the ADR (generated Ocx methods, hand modules, error tree)
+  - readme-heading
+  - issue-title          # open and closed issues 9, 13, 14, 27 of the repository
+  - changelog
+out_of_scope:
+  - id: X01
+    surface: "Ocx methods for index_*, shell*, direnv_*, launcher_*, self_* and export/import/vendor commands"
+    why: "no reader task of this SDK needs them; each is one row of the command map and one generated API entry, with no guide"
+  - id: X02
+    surface: "Ocx methods for config_* and patch_*"
+    why: "managed-configuration and patch-overlay administration; row in the command map only"
+  - id: X03
+    surface: "contract.command_version, contract.report_version, contract.decode_root, Decoded"
+    why: "generator plumbing that callers do not need; documented by the API reference only"
+  - id: X04
+    surface: "types.Unknown, types.UnknownVariant, types.JsonValue"
+    why: "named once on the handle-errors page where an unknown detail slug is read; no task of their own"
+  - id: X05
+    surface: "Handshake, ContractVersions fields beyond minimum and found"
+    why: "reference-only detail; the check-ocx-version page shows the one field a caller needs"
+tasks:
+  - id: T01
+    task: "make a first call from Python and see a real result"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 1
+    tier: first-steps
+    depends_on: []
+    friction_log: none (the rebuilt SDK has no runnable surface; the precondition part is T02.md)
+    user_need:
+      as_a: "Python developer who has just added the SDK and has done nothing else"
+      i_need_to: "get one answer back from the tool the SDK wraps"
+      so_that: "I trust that the setup works before I build on it"
+    solution_shaped: false
+    existing_page: docs/guide/quickstart.md
+    planned_page: docs/guide/quickstart.md
+    page_word_count: 238
+    page_status: adequate
+    action: write           # rewritten: the present page teaches the previous API
+  - id: T02
+    task: "get a working, trustworthy ocx binary onto a machine that lacks one"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 2
+    tier: first-steps
+    depends_on: []
+    friction_log: .agents/discovery/friction-logs/T02.md
+    user_need:
+      as_a: "developer on a clean machine or container with no ocx"
+      i_need_to: "obtain a binary that is known to be intact and recent enough"
+      so_that: "the first call has something to run"
+    solution_shaped: false
+    existing_page: docs/guide/bootstrap.md
+    planned_page: docs/guide/provide-ocx.md
+    page_word_count: 693
+    page_status: adequate
+    action: write           # split: first half becomes the new first-steps page, mirror half goes to T27
+  - id: T03
+    task: "judge whether this library fits my job before I invest in it"
+    source: readme-heading
+    signal: friction-log-severity
+    rank: 3
+    tier: first-steps
+    depends_on: []
+    friction_log: none (reading task, nothing to run)
+    user_need:
+      as_a: "engineer choosing between this library and a hand-written process call"
+      i_need_to: "see what the library does for me and what it leaves to the wrapped tool"
+      so_that: "I pick the right approach on the first day"
+    solution_shaped: false
+    existing_page: docs/index.md
+    planned_page: docs/index.md
+    page_word_count: 239
+    page_status: adequate
+    action: write
+  - id: T04
+    task: "declare the tools a project needs and resolve them to exact versions"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 4
+    tier: everyday
+    depends_on: [T01]
+    friction_log: none (needs the rebuilt SDK)
+    user_need:
+      as_a: "developer with a repository that needs pinned tools"
+      i_need_to: "list the tools once and freeze them to exact digests"
+      so_that: "every machine resolves the same bytes"
+    solution_shaped: false
+    existing_page: docs/guide/projects.md
+    planned_page: docs/guide/projects.md
+    page_word_count: 477
+    page_status: adequate
+    action: write
+  - id: T05
+    task: "run a pinned tool from a script"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 5
+    tier: everyday
+    depends_on: [T04]
+    friction_log: none (needs the rebuilt SDK)
+    user_need:
+      as_a: "developer automating a build step in Python"
+      i_need_to: "fetch the project's tools and run one of them"
+      so_that: "the script does not depend on what is installed on the host"
+    solution_shaped: false
+    existing_page: docs/guide/run-pinned-tools.md
+    planned_page: docs/guide/run-pinned-tools.md
+    page_word_count: 245
+    page_status: adequate
+    action: write
+  - id: T06
+    task: "get the project's composed environment as a dictionary for my own child process"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 6
+    tier: everyday
+    depends_on: [T04]
+    friction_log: none (needs the rebuilt SDK)
+    user_need:
+      as_a: "developer who starts child processes myself"
+      i_need_to: "obtain the variables the toolchain would set, merged over my own"
+      so_that: "my child process sees the pinned tools without a wrapper"
+    solution_shaped: false
+    existing_page: missing
+    planned_page: docs/guide/project-environment.md
+    page_word_count: 0
+    page_status: missing
+    action: write
+  - id: T07
+    task: "react in code to a failed call"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 7
+    tier: everyday
+    depends_on: [T01]
+    friction_log: .agents/discovery/friction-logs/T06.md
+    user_need:
+      as_a: "developer writing the first error handling around a call"
+      i_need_to: "tell the failure causes apart and act on each differently"
+      so_that: "my program recovers or stops with a clear reason"
+    solution_shaped: false
+    existing_page: missing
+    planned_page: docs/guide/handle-errors.md
+    page_word_count: 0
+    page_status: missing
+    action: write
+  - id: T08
+    task: "find the cause and the next step for an error message I just saw"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 8
+    tier: everyday
+    depends_on: [T01]
+    friction_log: .agents/discovery/friction-logs/T06.md
+    user_need:
+      as_a: "developer with a failure message in a log"
+      i_need_to: "match the message to its cause"
+      so_that: "I fix it without reading source"
+    solution_shaped: false
+    existing_page: docs/guide/troubleshooting.md
+    planned_page: docs/guide/troubleshooting.md
+    page_word_count: 140
+    page_status: stub
+    action: write
+  - id: T09
+    task: "repeat a call that failed for a temporary reason, and only that kind"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 9
+    tier: everyday
+    depends_on: [T07]
+    friction_log: none (needs the rebuilt SDK and a transient failure)
+    user_need:
+      as_a: "developer running calls against a flaky network or registry"
+      i_need_to: "retry transient failures without repeating work that changes state"
+      so_that: "a brief outage does not fail my job and a retry never duplicates a change"
+    solution_shaped: false
+    existing_page: missing
+    planned_page: docs/guide/retry-calls.md
+    page_word_count: 0
+    page_status: missing
+    action: write
+  - id: T10
+    task: "run every call offline, frozen or with a registry credential"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 10
+    tier: everyday
+    depends_on: [T01]
+    friction_log: none (needs the rebuilt SDK)
+    user_need:
+      as_a: "developer whose calls must behave the same in a restricted environment"
+      i_need_to: "set behaviour switches once for all calls I make"
+      so_that: "no call reaches the network or changes files unexpectedly"
+    solution_shaped: false
+    existing_page: missing
+    planned_page: docs/guide/session-config.md
+    page_word_count: 0
+    page_status: missing
+    action: write
+  - id: T11
+    task: "pass a registry token without leaking it"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 11
+    tier: everyday
+    depends_on: [T10]
+    friction_log: none (needs the rebuilt SDK)
+    user_need:
+      as_a: "developer wiring a credential into a script"
+      i_need_to: "hand a secret to the child process and keep it out of logs and reprs"
+      so_that: "a log file or a traceback never exposes the token"
+    solution_shaped: false
+    existing_page: missing
+    planned_page: docs/guide/session-config.md
+    page_word_count: 0
+    page_status: missing
+    action: write
+  - id: T12
+    task: "call from asyncio code, with a deadline and a way to cancel"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 12
+    tier: everyday
+    depends_on: [T01]
+    friction_log: none (needs the rebuilt SDK)
+    user_need:
+      as_a: "developer of an asyncio service"
+      i_need_to: "run calls without blocking the event loop and stop one that hangs"
+      so_that: "a stuck child never stalls my service"
+    solution_shaped: false
+    existing_page: docs/guide/async.md
+    planned_page: docs/guide/async-and-cancel.md
+    page_word_count: 183
+    page_status: adequate
+    action: write
+  - id: T13
+    task: "test against a pinned tool inside pytest"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 13
+    tier: everyday
+    depends_on: [T05]
+    friction_log: none (needs the rebuilt SDK)
+    user_need:
+      as_a: "developer testing code that shells out to a tool"
+      i_need_to: "give each test the exact tool version it was written for"
+      so_that: "tests pass for the same reason on every machine"
+    solution_shaped: false
+    existing_page: docs/guide/pytest-fixture.md
+    planned_page: docs/guide/pytest-fixture.md
+    page_word_count: 166
+    page_status: adequate
+    action: write
+  - id: T14
+    task: "resolve and fetch tools for a platform other than the host"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 14
+    tier: everyday
+    depends_on: [T04]
+    friction_log: none (needs the rebuilt SDK)
+    user_need:
+      as_a: "developer on a laptop preparing builds for another operating system"
+      i_need_to: "freeze and fetch the tools for the target platform"
+      so_that: "the lock holds every platform my team builds on"
+    solution_shaped: false
+    existing_page: docs/guide/cross-platform.md
+    planned_page: docs/guide/cross-platform.md
+    page_word_count: 181
+    page_status: adequate
+    action: write
+  - id: T15
+    task: "replace my hand-written process call to the tool"
+    source: readme-heading
+    signal: friction-log-severity
+    rank: 15
+    tier: everyday
+    depends_on: [T01]
+    friction_log: none (needs the rebuilt SDK)
+    user_need:
+      as_a: "developer maintaining a wrapper that builds argument lists and parses output"
+      i_need_to: "swap each hand-written call for a typed one"
+      so_that: "I delete my parsing and exit-code handling"
+    solution_shaped: false
+    existing_page: docs/guide/from-subprocess.md
+    planned_page: docs/guide/from-subprocess.md
+    page_word_count: 135
+    page_status: stub
+    action: write
+  - id: T16
+    task: "package, push and sign a tool from release automation"
+    source: issue-title
+    signal: friction-log-severity
+    rank: 16
+    tier: everyday
+    depends_on: [T01]
+    friction_log: none (needs the rebuilt SDK and a registry)
+    user_need:
+      as_a: "maintainer publishing a tool from a release script"
+      i_need_to: "build a package, publish it and attach a signature"
+      so_that: "consumers can pin and verify my release"
+    solution_shaped: false
+    existing_page: docs/guide/authoring.md
+    planned_page: docs/guide/publish-a-package.md
+    page_word_count: 721
+    page_status: adequate
+    action: write
+  - id: T17
+    task: "find the SDK call that matches a command I know from the shell"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 17
+    tier: everyday
+    depends_on: []
+    friction_log: none (lookup task)
+    user_need:
+      as_a: "developer who already uses the tool in a terminal"
+      i_need_to: "look up the call, its argument object and what it returns for each command"
+      so_that: "I translate my shell habits in one lookup"
+    solution_shaped: false
+    existing_page: docs/reference/command-map.md
+    planned_page: docs/reference/command-map.md
+    page_word_count: 307
+    page_status: adequate
+    action: write
+  - id: T18
+    task: "find the exact name of a setting the tool reads"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 18
+    tier: everyday
+    depends_on: []
+    friction_log: none (lookup task)
+    user_need:
+      as_a: "developer configuring a session"
+      i_need_to: "look up a setting by name, with its meaning and whether it is secret"
+      so_that: "I never mistype a name that fails silently"
+    solution_shaped: false
+    existing_page: docs/reference/environment.md
+    planned_page: docs/reference/environment.md
+    page_word_count: 761
+    page_status: adequate
+    action: write
+  - id: T19
+    task: "map an exit status to the exception class and its category"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 19
+    tier: everyday
+    depends_on: []
+    friction_log: none (lookup task)
+    user_need:
+      as_a: "developer reading a failed job log"
+      i_need_to: "turn an exit status into the class to catch and what it means"
+      so_that: "I write the right handler the first time"
+    solution_shaped: false
+    existing_page: missing
+    planned_page: docs/reference/exit-codes.md
+    page_word_count: 0
+    page_status: missing
+    action: write
+  - id: T20
+    task: "look up the signature, fields and docstring of a public name"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 20
+    tier: everyday
+    depends_on: []
+    friction_log: none (lookup task)
+    user_need:
+      as_a: "developer writing a call"
+      i_need_to: "see the parameters, types and defaults of any public name"
+      so_that: "I call it correctly without opening the source"
+    solution_shaped: false
+    existing_page: docs/reference/api.md
+    planned_page: docs/reference/api.md
+    page_word_count: 106
+    page_status: adequate    # one generator directive plus framing; exempt from the stub test (DOC-DISC-10)
+    action: write
+  - id: T21
+    task: "see what changed between releases before upgrading"
+    source: changelog
+    signal: friction-log-severity
+    rank: 21
+    tier: everyday
+    depends_on: []
+    friction_log: none (reading task)
+    user_need:
+      as_a: "maintainer of a project that depends on the SDK"
+      i_need_to: "read what each release added, changed or removed"
+      so_that: "I judge the upgrade cost before I take it"
+    solution_shaped: false
+    existing_page: docs/changelog.md
+    planned_page: docs/changelog.md
+    page_word_count: 4
+    page_status: adequate    # a generator include of CHANGELOG.md, exempt from the stub test
+    action: keep
+  - id: T22
+    task: "set up a working checkout and run the full quality gate"
+    source: readme-heading
+    signal: friction-log-severity
+    rank: 22
+    tier: everyday
+    depends_on: []
+    friction_log: none (contributor task, needs the rebuilt repository)
+    user_need:
+      as_a: "contributor on a fresh clone"
+      i_need_to: "install the pinned toolchain and run every check the CI runs"
+      so_that: "my change is green before I open a pull request"
+    solution_shaped: false
+    existing_page: docs/contributing/setup.md
+    planned_page: docs/contributing/setup.md
+    page_word_count: 177
+    page_status: adequate
+    action: write
+  - id: T23
+    task: "add or change a documentation page with an example that is tested and shows its real output"
+    source: readme-heading
+    signal: friction-log-severity
+    rank: 23
+    tier: everyday
+    depends_on: [T22]
+    friction_log: none (contributor task)
+    user_need:
+      as_a: "contributor changing the docs"
+      i_need_to: "write an example whose code is run in the gate and whose output is refreshed from a run"
+      so_that: "the page cannot drift from the library"
+    solution_shaped: false
+    existing_page: docs/contributing/docs.md
+    planned_page: docs/contributing/docs.md
+    page_word_count: 373
+    page_status: adequate
+    action: write
+  - id: T24
+    task: "regenerate the generated layer after a contract change and prove nothing was hand-edited"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 24
+    tier: everyday
+    depends_on: [T22]
+    friction_log: none (contributor task)
+    user_need:
+      as_a: "contributor updating the tested ocx version"
+      i_need_to: "regenerate the committed wire layer and see the diff"
+      so_that: "the generated layer always equals what the generator emits"
+    solution_shaped: false
+    existing_page: missing
+    planned_page: docs/contributing/generated-layer.md
+    page_word_count: 0
+    page_status: missing
+    action: write
+  - id: T25
+    task: "make CI install the tools reproducibly and fail when the lock drifts"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 25
+    tier: integration
+    depends_on: [T04]
+    friction_log: none (needs the rebuilt SDK)
+    user_need:
+      as_a: "engineer owning a CI pipeline"
+      i_need_to: "run the build on the exact tool versions I tested and stop on any drift"
+      so_that: "a green build stays green tomorrow"
+    solution_shaped: false
+    existing_page: docs/guide/reproducible-ci.md
+    planned_page: docs/guide/reproducible-ci.md
+    page_word_count: 235
+    page_status: adequate
+    action: write
+  - id: T26
+    task: "run in a hardened environment with no ambient configuration"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 26
+    tier: integration
+    depends_on: [T10]
+    friction_log: none (needs the rebuilt SDK)
+    user_need:
+      as_a: "engineer running builds in a locked-down or multi-tenant runner"
+      i_need_to: "start the tool with a minimal, explicit environment and frozen state"
+      so_that: "nothing from the host leaks into the build"
+    solution_shaped: false
+    existing_page: docs/guide/hermetic-ci.md
+    planned_page: docs/guide/hermetic-ci.md
+    page_word_count: 655
+    page_status: adequate
+    action: write
+  - id: T27
+    task: "obtain the binary through a corporate mirror or with no network at all"
+    source: issue-title
+    signal: friction-log-severity
+    rank: 27
+    tier: integration
+    depends_on: [T02]
+    friction_log: none (needs a mirror)
+    user_need:
+      as_a: "engineer in an air-gapped or proxied network"
+      i_need_to: "fetch the binary from an internal origin or ship it with my package"
+      so_that: "builds work without reaching the public download site"
+    solution_shaped: false
+    existing_page: docs/guide/vendoring.md
+    planned_page: docs/guide/mirror-and-offline.md
+    page_word_count: 267
+    page_status: adequate
+    action: merge          # vendoring page and the mirror half of the bootstrap page merge here
+  - id: T28
+    task: "refuse a binary the SDK cannot talk to before it runs anything"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 28
+    tier: integration
+    depends_on: [T02]
+    friction_log: none (needs the rebuilt SDK)
+    user_need:
+      as_a: "engineer shipping an application that embeds the SDK"
+      i_need_to: "detect an unsupported binary at startup and report it clearly"
+      so_that: "users get a plain message instead of a broken run"
+    solution_shaped: false
+    existing_page: docs/guide/concepts/compatibility.md
+    planned_page: docs/guide/check-ocx-version.md
+    page_word_count: 316
+    page_status: adequate
+    action: merge
+  - id: T29
+    task: "judge the security properties of the library before approving it"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 29
+    tier: integration
+    depends_on: []
+    friction_log: none (reading task)
+    user_need:
+      as_a: "security reviewer approving a dependency"
+      i_need_to: "see how secrets, child processes and downloads are handled and what is trusted"
+      so_that: "I can approve or reject it with evidence"
+    solution_shaped: false
+    existing_page: docs/guide/concepts/errors-and-security.md
+    planned_page: docs/guide/concepts/security.md
+    page_word_count: 1081
+    page_status: adequate
+    action: write
+  - id: T30
+    task: "use one client from several threads and tasks safely"
+    source: entry-point
+    signal: friction-log-severity
+    rank: 30
+    tier: integration
+    depends_on: [T12]
+    friction_log: none (reading task)
+    user_need:
+      as_a: "engineer embedding the SDK in a multi-threaded service"
+      i_need_to: "see which objects are shared, which copy and what blocks"
+      so_that: "I design the service without races or stalls"
+    solution_shaped: false
+    existing_page: docs/guide/concepts/concurrency.md
+    planned_page: docs/guide/concepts/concurrency.md
+    page_word_count: 955
+    page_status: adequate
+    action: write
+  - id: T31
+    task: "cut and publish a release of the SDK"
+    source: changelog
+    signal: friction-log-severity
+    rank: 31
+    tier: integration
+    depends_on: [T22]
+    friction_log: none (maintainer task)
+    user_need:
+      as_a: "maintainer cutting a release"
+      i_need_to: "follow one ordered procedure from version bump to published package"
+      so_that: "no step is skipped and the tag matches the package"
+    solution_shaped: false
+    existing_page: docs/contributing/releasing.md
+    planned_page: docs/contributing/releasing.md
+    page_word_count: 201
+    page_status: adequate
+    action: keep

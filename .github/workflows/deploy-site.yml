@@ -35,14 +35,14 @@ jobs:
         with:
           persist-credentials: false
       - name: Setup
-        uses: ocx-sh/conventions/.github/actions/setup@723b544119d0a57045bd9c796d570848f73cf3bb # v0
+        uses: ocx-sh/conventions/.github/actions/setup@438174bc35bbbf030cf15eb8663a3e5e90559f8c # v0.3.8
         with:
           groups: default,docs
       - name: Build the site
         run: task ci:docs
       - name: Deploy
         id: deploy
-        uses: ocx-sh/website/.github/actions/deploy@e86b83014538975c186912e5038567c69b2f2f2c # v0.3.0
+        uses: ocx-sh/website/.github/actions/deploy@e5c0f5f98a3155e0efad5d95a8d9e95bcc07757e # v0.8.0
         with:
           dist: "site/dist"
           path: "/integrations/python/"

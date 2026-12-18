@@ -8,19 +8,19 @@ verifies, and publishes on every push of a `vX.Y.Z` tag.
 ## One-time setup (owner, before the first tag)
 
 PyPI's [Trusted Publishing](https://docs.pypi.org/trusted-publishers/) needs a
-**pending publisher** registered before the first tag push — the workflow
-authenticates via OIDC, no stored token:
+pending publisher registered before the first tag push. The workflow
+authenticates through OIDC and stores no token:
 
-1. Sign in at [pypi.org](https://pypi.org) → **Your account** → **Publishing**.
-2. **Add a new pending publisher** with:
+1. Sign in at [pypi.org](https://pypi.org), then open your account and choose Publishing.
+2. Add a new pending publisher with:
    - PyPI project name: `ocx-sdk`
    - Owner: `ocx-sh`
    - Repository name: `ocx-sdk-python`
    - Workflow name: `release.yml`
    - Environment name: `pypi`
 
-Once the first tagged release publishes successfully, PyPI converts the
-pending publisher into a permanent one automatically — no further action.
+Once the first tagged release publishes, PyPI converts the pending publisher
+into a permanent one. No further action is needed.
 
 ## Release flow
 
@@ -28,25 +28,29 @@ pending publisher into a permanent one automatically — no further action.
 ocx exec -- task release:prepare
 ```
 
-Interactive by default (pick `auto | patch | minor | major`), or force a
-level with `BUMP=<level>` / pin an exact version with `VERSION=x.y.z`. It
-computes the next version from conventional commits via git-cliff, bumps
+The task needs `gh auth login` and a green `verify-deep` run on the default
+branch. `task --force` skips that check.
+
+The task is interactive by default. Pick `auto`, `patch`, `minor` or `major`.
+Or force a level with `BUMP=<level>`, or pin a version with `VERSION=x.y.z`.
+It computes the next version from conventional commits with git-cliff. It bumps
 `pyproject.toml`, regenerates `CHANGELOG.md`, and runs `task verify`.
 
 Then, by hand:
 
 ```bash
-git add -A && git commit -m "chore(release): vX.Y.Z"
+git add pyproject.toml uv.lock CHANGELOG.md
+git commit -m "chore(release): vX.Y.Z"
 git tag vX.Y.Z
 git push --atomic origin main vX.Y.Z
 ```
 
-The tag push triggers `release.yml`: verify → build wheel + sdist via
-`uv build` → attach both to a GitHub Release → publish to PyPI.
+The tag push triggers `release.yml`. It verifies, builds a wheel and an sdist
+with `uv build`, attaches both to a GitHub Release, and publishes to PyPI.
 
 ## Dry-running the pipeline
 
-`release.yml` also runs on manual `workflow_dispatch` — that path builds and
-verifies but **never publishes** (the publish job is gated on
-`github.ref_type == 'tag'`), so it's safe to trigger from the Actions tab to
-sanity-check the pipeline without cutting a real release.
+`release.yml` also runs on a manual `workflow_dispatch`. That path builds and
+verifies but never publishes, because the publish job runs only when
+`github.ref_type == 'tag'`. Trigger it from the Actions tab to test the
+pipeline without cutting a release.

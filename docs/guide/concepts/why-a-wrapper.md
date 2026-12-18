@@ -2,43 +2,84 @@
 
 # Why a wrapper
 
-The SDK drives the `ocx` binary instead of reimplementing resolution,
-verification or the registry protocol in Python. This page gives the reasons
-and the costs.
+This page explains why the SDK drives the `ocx` binary instead of reimplementing
+it in Python.
+It also shows how the package is layered.
+Read it to judge whether the SDK fits your program.
 
 ## What ocx keeps
 
-ocx owns identifier resolution, signature verification, the registry
-grammar and the object store. The SDK carries identifiers byte for
-byte and parses the JSON that ocx already validated. When ocx fixes a verification bug or learns a registry quirk, SDK users
-get the fix with the next binary. No SDK release is needed.
+The `ocx` binary owns identifier resolution, signature verification, the
+registry grammar and the object store.
+The SDK passes identifiers through unchanged.
+It decodes the JSON that `ocx` already validated.
+
+When `ocx` fixes a verification bug or learns a registry quirk, you get the fix
+with the next binary.
+No SDK release is needed.
+
+## How the package is layered
+
+Three layers sit between your code and the binary.
+
+- The generated layer holds the `Ocx` client, one typed method per command, the
+  argument objects, the report types and the error classes.
+  A generator in the `ocx` project writes it from the binary's own contract.
+  Nobody edits it by hand.
+- The hand layer is small and covers only cross-cutting behavior.
+  It holds `bootstrap`, `retry`, `session` and `envmodel`.
+  It calls the public API of the generated layer and nothing else.
+- Three facades, `types`, `env` and `contract`, re-export generated modules
+  under stable import paths.
+
+Anything reached through an underscored path is private.
+The root `ocx_sdk` package re-exports the public names.
+
+This split keeps the SDK honest.
+Every command method has the same shape because a program wrote it.
+A new `ocx` command arrives by regenerating, not by writing Python.
 
 ## What the SDK adds
 
-One typed method per command, frozen result structs, and an exception tree
-derived from the exit code. Nothing classifies a failure by matching stderr
-text. The wheel has no runtime dependencies and ships a `py.typed` marker.
-Unit tests hold 100% coverage, and the contract tier re-verifies the SDK's
-model against the real binary.
+The SDK adds frozen, slotted result types and an exception tree that follows the
+exit code.
+Nothing classifies a failure by matching message text.
+Unknown enum values and unknown fields decode without error, so a binary that
+adds values does not break the SDK.
 
-## The one reimplemented algorithm
+The wheel has no third-party runtime dependencies and ships a `py.typed` marker.
+The tests run in four tiers.
+The unit tier runs without a binary, and the conformance tier decodes a shared
+corpus of cases.
+The bootstrap tier tests provision against a local TLS server.
+The integration tier runs the SDK against each pinned `ocx` binary.
 
-[`EnvReport.compose()`](../../reference/api.md#ocx_sdk.EnvReport.compose) folds
-a toolchain's `[env]` entries into a mapping you can pass to your own
-subprocess. That fold lives in Python because you need the result without
-running a child. A contract test diffs it against `ocx exec -- printenv`, so a
-divergence fails the build.
+## The two reimplemented algorithms
+
+Two small pieces of `ocx` logic live in Python on purpose.
+
+- `envmodel.compose` merges the entries that `ocx env` prints into a mapping.
+  You can pass that mapping to your own subprocess without running a child.
+- `session.registry_slug` turns a registry name into the slug that `ocx` uses in
+  variable names.
+  No command prints it.
+
+Tests check both against shared cases. A divergence fails the build.
 
 ## The costs
 
 - A call spawns a process, so it is slower than a library call.
-- The SDK trails the binary. It refuses a binary below the supported
-  floor and notes one above the tested version at debug level. See
-  [Compatibility](compatibility.md).
-- A command the SDK does not type stays reachable through
-  [`Ocx.invoke`](../../reference/api.md#ocx_sdk.Ocx.invoke).
+- The API is blocking only.
+  An async program calls it through `asyncio.to_thread`.
+  See [Concurrency](concurrency.md).
+- The SDK trails the binary.
+  It refuses a binary whose contract differs.
+  See [Check the ocx version](../check-ocx-version.md).
+- A command with no decoded report returns `Raw`: its captured stdout and
+  stderr, left for you to read.
 
 ## See also
 
-- [Errors and credentials](errors-and-security.md): how an exit code becomes an exception.
+- [Concurrency](concurrency.md): what is safe to share and how calls end.
+- [Security](security.md): how secrets and credentials are handled.
 - [Command map](../../reference/command-map.md): which commands are typed.

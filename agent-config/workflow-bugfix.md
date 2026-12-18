@@ -75,28 +75,13 @@ Confirm fix work + no new regressions.
 
 ## Phase 6: Review-Fix Loop
 
-Apply canonical Review-Fix Loop to bug-fix diff. Bug-fix perspectives run first in Round 1:
+Run the review-fix loop on bug-fix diff. Bug-fix perspectives run first in Round 1:
 - **Correctness**: Fix address root cause (Phase 2), not symptom?
 - **Regression risk**: Could change break other callers or edge cases?
 - **Minimality**: Every line in diff necessary? No drive-by changes?
 - **Test coverage**: Regression test (Phase 3) prove fix adequately?
 
-<!-- REVIEW_FIX_LOOP_CANONICAL_BEGIN -->
-Diff-scoped, bounded iterative review. Tier-scaled: 1 round at `low`, up to 3 rounds at `high`/`max`.
-
-**Round 1** — run every perspective on diff. Perspectives most likely find blockers run first (e.g. spec-compliance, correctness, behavior-preservation); if surface actionable findings, fix before remaining perspectives in same round.
-
-Classify each finding:
-
-- **Actionable** — fix automatically, re-run affected perspectives next round.
-- **Deferred** — needs human judgment; surface in commit summary with context.
-
-**Subsequent rounds** — re-run only perspectives with actionable findings prior round. Loop exits when no actionable findings remain or tier's round cap hit. Oscillating findings (same issue surfaced two rounds) auto-defer.
-
-**Cross-model adversarial pass** (optional, tier-scaled): after Claude loop converges, run single Codex adversarial review against diff as final gate. One-shot, no looping — two-family stylistic thrash = failure mode. Skipped gracefully if Codex unavailable.
-
-**Gate to exit**: no actionable findings remain, verification passes on final state, deferred findings documented for handoff.
-<!-- REVIEW_FIX_LOOP_CANONICAL_END -->
+Run `/hex-review` on the diff, then fix every actionable finding and re-run it. Findings that need human judgment are deferred and go into the commit summary. The loop ends when no actionable finding remains and `task verify` passes on the final state.
 
 ## Phase 7: Commit & Document
 
@@ -112,8 +97,8 @@ Close loop so fix traceable.
 | Scope | Artifact |
 |-------|----------|
 | Trivial (obvious cause, < 30 min) | No artifact — follow phases inline |
-| Non-trivial (unclear cause, multi-file, or high risk) | Create `.claude/artifacts/bugfix_plan_[topic].md` from `bugfix_plan.template.md` |
-| Post-incident (production impact, security) | Create `.claude/artifacts/postmortem_[topic].md` from `postmortem.template.md` |
+| Non-trivial (unclear cause, multi-file, or high risk) | Write a plan with `/hex-plan` into `.agents/plans/` |
+| Post-incident (production impact, security) | Write a postmortem into `.agents/research/postmortem_[topic].md` |
 
 
 ## Red Flags — Recognize Rationalizations Before Acting on Them

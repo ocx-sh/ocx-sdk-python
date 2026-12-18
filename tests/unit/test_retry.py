@@ -1,391 +1,334 @@
-# SPDX-License-Identifier: Apache-2.0
-# Copyright 2026 The OCX Authors
+"""The retry policy and `retry.run`. Every command comes from the error, never from the caller."""
 
-"""Contract tests for `ocx_sdk._retry` (C-004, S-004).
-
-Named rows from the design's mechanism matrix: `test_backoff_sequence` and
-`test_retry_after_ceiling`. Every wait runs through an injected seam — a real
-`time.sleep` in a unit test is a defect, so the drivers are exercised with
-recorders that return instantly.
-
-S-004 lives here too: a registry 429 arrives as exit 75 and is retried per
-policy, with `attempts` recorded on the failure the caller finally sees.
-"""
-
-from __future__ import annotations
-
-from collections.abc import Awaitable, Callable
+import threading
+import time
+from collections.abc import Callable
 
 import pytest
 
-from ocx_sdk._errors import ExitCode, OcxProcessError, TempFailError
-from ocx_sdk._retry import _delays, _resolve_delay, run_with_retry, run_with_retry_async
-from ocx_sdk._types import RetryPolicy
-
-
-def _always(_err: Exception) -> bool:
-    return True
-
-
-def _never(_err: Exception) -> bool:
-    return False
-
-
-def _raise_temp_fail() -> str:
-    raise TempFailError(ExitCode.TEMP_FAIL, ["ocx", "package", "pull", "app"], "429 Too Many Requests")
-
-
-async def _raise_temp_fail_async() -> str:
-    return _raise_temp_fail()
-
-
-def _recording_uniform(calls: list[tuple[float, float]]) -> Callable[[float, float], float]:
-    """Return a `random.uniform` stand-in that records its bounds and draws the top."""
-
-    def draw(low: float, high: float) -> float:
-        calls.append((low, high))
-        return high
-
-    return draw
-
-
-def _async_recorder(slept: list[float]) -> Callable[[float], Awaitable[None]]:
-    """Return an `asyncio.sleep` stand-in that records the delay and returns at once."""
-
-    async def sleep(delay: float) -> None:
-        slept.append(delay)
-
-    return sleep
-
-
-def test_backoff_sequence() -> None:
-    assert list(_delays(RetryPolicy(attempts=4, jitter=False))) == [1.0, 2.0, 4.0]
-
-
-def test_backoff_sequence_caps_at_max_backoff() -> None:
-    policy = RetryPolicy(attempts=6, jitter=False, max_backoff=5.0)
-
-    assert list(_delays(policy)) == [1.0, 2.0, 4.0, 5.0, 5.0]
-
-
-@pytest.mark.parametrize(
-    ("attempts", "expected"),
-    [
-        pytest.param(1, 0, id="single-attempt-never-waits"),
-        pytest.param(2, 1, id="one-retry"),
-        pytest.param(3, 2, id="two-retries"),
-    ],
+from ocx_sdk import contract, retry
+from ocx_sdk._generated.runtime import (
+    BinaryNotFoundError,
+    CallCancelledError,
+    CancelToken,
+    CommandError,
+    ContractMismatchError,
+    ExitedError,
+    Failed,
+    Raw,
+    SpawnError,
+    TimedOutError,
+    command_error,
 )
-def test_delays_yields_one_wait_per_retry(attempts: int, expected: int) -> None:
-    assert len(list(_delays(RetryPolicy(attempts=attempts, jitter=False)))) == expected
+from ocx_sdk._generated.types import ErrorDocument, ExitCode
+from ocx_sdk.retry import RetryPolicy, is_retryable
+
+PULL = "package pull"
+PUSH = "package push"
 
 
-def test_full_jitter_draws_between_zero_and_the_capped_delay() -> None:
-    calls: list[tuple[float, float]] = []
-
-    delays = list(_delays(RetryPolicy(attempts=3), random_fn=_recording_uniform(calls)))
-
-    assert calls == [(0.0, 1.0), (0.0, 2.0)]
-    assert delays == [1.0, 2.0]
-
-
-def test_jitter_defaults_to_the_stdlib_uniform_draw() -> None:
-    delays = list(_delays(RetryPolicy(attempts=3)))
-
-    assert len(delays) == 2
-    assert all(0.0 <= delay <= 2.0 for delay in delays)
-
-
-def test_backoff_survives_an_attempt_count_that_would_overflow_a_float() -> None:
-    delays = list(_delays(RetryPolicy(attempts=1200, jitter=False)))
-
-    assert len(delays) == 1199
-    assert delays[-1] == 30.0
-    assert max(delays) == 30.0
-
-
-def test_backoff_starts_capped_when_the_first_delay_already_exceeds_the_ceiling() -> None:
-    policy = RetryPolicy(attempts=3, jitter=False, backoff=100.0, max_backoff=30.0)
-
-    assert list(_delays(policy)) == [30.0, 30.0]
-
-
-@pytest.mark.parametrize(
-    ("retry_after", "expected"),
-    [
-        pytest.param(None, 4.0, id="no-server-value-uses-backoff"),
-        pytest.param(120.0, 120.0, id="above-max-backoff-is-not-truncated"),
-        pytest.param(300.0, 300.0, id="exactly-at-the-ceiling"),
-        pytest.param(300.5, None, id="beyond-the-ceiling-gives-up"),
-    ],
-)
-def test_retry_after_ceiling(retry_after: float | None, expected: float | None) -> None:
-    assert _resolve_delay(RetryPolicy(), 4.0, retry_after) == expected
-
-
-def test_run_with_retry_returns_the_first_success() -> None:
-    calls: list[int] = []
-    slept: list[float] = []
-
-    def once() -> str:
-        calls.append(1)
-        return "ok"
-
-    assert run_with_retry(once, RetryPolicy(jitter=False), _always, sleep=slept.append) == "ok"
-    assert (calls, slept) == ([1], [])
-
-
-def test_run_with_retry_retries_until_it_succeeds() -> None:
-    slept: list[float] = []
-    calls: list[int] = []
-
-    def flaky() -> str:
-        calls.append(1)
-        if len(calls) < 3:
-            return _raise_temp_fail()
-        return "ok"
-
-    result = run_with_retry(flaky, RetryPolicy(jitter=False), _always, sleep=slept.append)
-
-    assert result == "ok"
-    assert slept == [1.0, 2.0]
-
-
-def test_run_with_retry_reraises_at_once_when_classify_rejects() -> None:
-    slept: list[float] = []
-
-    with pytest.raises(TempFailError, match="exited 75"):
-        run_with_retry(_raise_temp_fail, RetryPolicy(jitter=False), _never, sleep=slept.append)
-
-    assert slept == []
-
-
-def test_run_with_retry_records_attempts_on_the_final_failure() -> None:
-    slept: list[float] = []
-
-    with pytest.raises(TempFailError, match="after 3 attempts") as caught:
-        run_with_retry(_raise_temp_fail, RetryPolicy(jitter=False), _always, sleep=slept.append)
-
-    assert caught.value.attempts == 3
-    assert slept == [1.0, 2.0]
-
-
-def test_run_with_retry_leaves_non_process_errors_untouched() -> None:
-    slept: list[float] = []
-
-    def boom() -> str:
-        raise RuntimeError("connection reset")
-
-    with pytest.raises(RuntimeError, match="connection reset"):
-        run_with_retry(boom, RetryPolicy(attempts=2, jitter=False), _always, sleep=slept.append)
-
-    assert slept == [1.0]
-
-
-def test_run_with_retry_falls_back_to_the_policy_sleep() -> None:
-    slept: list[float] = []
-    policy = RetryPolicy(attempts=2, jitter=False, sleep=slept.append)
-
-    with pytest.raises(TempFailError, match="exited 75"):
-        run_with_retry(_raise_temp_fail, policy, _always)
-
-    assert slept == [1.0]
-
-
-def test_run_with_retry_falls_back_to_time_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
-    slept: list[float] = []
-    monkeypatch.setattr("ocx_sdk._retry.time.sleep", slept.append)
-
-    with pytest.raises(TempFailError, match="exited 75"):
-        run_with_retry(_raise_temp_fail, RetryPolicy(attempts=2, jitter=False), _always)
-
-    assert slept == [1.0]
-
-
-def test_run_with_retry_honors_a_server_retry_after() -> None:
-    slept: list[float] = []
-
-    with pytest.raises(TempFailError, match="exited 75"):
-        run_with_retry(
-            _raise_temp_fail,
-            RetryPolicy(attempts=2, jitter=False),
-            _always,
-            sleep=slept.append,
-            retry_after=lambda _err: 45.0,
+def document(command: str, exit_code: int, kind: str, retryable: bool, message: str = "msg") -> Exception:
+    return command_error(
+        ErrorDocument.from_json(
+            {
+                "command": command,
+                "exit_code": exit_code,
+                "error": {"kind": kind, "message": message, "retryable": retryable, "context": {}},
+            }
         )
-
-    assert slept == [45.0]
-
-
-def test_run_with_retry_threads_jitter_through_to_the_delay_generator() -> None:
-    slept: list[float] = []
-    draws: list[tuple[float, float]] = []
-
-    with pytest.raises(TempFailError, match="after 3 attempts"):
-        run_with_retry(
-            _raise_temp_fail,
-            RetryPolicy(),
-            _always,
-            sleep=slept.append,
-            random_fn=_recording_uniform(draws),
-        )
-
-    assert draws == [(0.0, 1.0), (0.0, 2.0)]
-    assert slept == [1.0, 2.0]
+    )
 
 
-def test_run_with_retry_gives_up_when_retry_after_exceeds_the_ceiling() -> None:
-    slept: list[float] = []
-
-    with pytest.raises(TempFailError, match="exited 75") as caught:
-        run_with_retry(
-            _raise_temp_fail,
-            RetryPolicy(jitter=False),
-            _always,
-            sleep=slept.append,
-            retry_after=lambda _err: 3600.0,
-        )
-
-    assert slept == []
-    assert caught.value.attempts == 1
-    assert any("retry ceiling exceeded" in note for note in caught.value.__notes__)
+def transient(command: str, message: str = "try again") -> Exception:
+    return document(command, 75, "temp_fail", True, message)
 
 
-async def test_run_with_retry_async_returns_the_first_success() -> None:
-    slept: list[float] = []
-
-    async def once() -> str:
-        return "ok"
-
-    assert await run_with_retry_async(once, RetryPolicy(), _always, sleep=_async_recorder(slept)) == "ok"
-    assert slept == []
+def permanent(command: str) -> Exception:
+    return document(command, 69, "unavailable", False, "gone")
 
 
-async def test_run_with_retry_async_retries_until_it_succeeds() -> None:
-    slept: list[float] = []
-    calls: list[int] = []
-
-    async def flaky() -> str:
-        calls.append(1)
-        if len(calls) < 3:
-            return _raise_temp_fail()
-        return "ok"
-
-    result = await run_with_retry_async(flaky, RetryPolicy(jitter=False), _always, sleep=_async_recorder(slept))
-
-    assert result == "ok"
-    assert slept == [1.0, 2.0]
+def fast(**changes: object) -> tuple[RetryPolicy, list[float]]:
+    waits: list[float] = []
+    return RetryPolicy(jitter=False, sleep=waits.append, **changes), waits  # type: ignore[arg-type]
 
 
-async def test_run_with_retry_async_records_attempts_on_the_final_failure() -> None:
-    slept: list[float] = []
+def calls_until(policy: RetryPolicy, failures: int, fail: Callable[[], Exception]) -> tuple[int | None, int]:
+    calls = 0
 
-    with pytest.raises(TempFailError, match="after 3 attempts") as caught:
-        await run_with_retry_async(
-            _raise_temp_fail_async, RetryPolicy(jitter=False), _always, sleep=_async_recorder(slept)
-        )
+    def call() -> int:
+        nonlocal calls
+        calls += 1
+        if calls <= failures:
+            raise fail()
+        return calls
 
-    assert caught.value.attempts == 3
-    assert slept == [1.0, 2.0]
-
-
-async def test_run_with_retry_async_reraises_at_once_when_classify_rejects() -> None:
-    slept: list[float] = []
-
-    with pytest.raises(TempFailError, match="exited 75"):
-        await run_with_retry_async(
-            _raise_temp_fail_async, RetryPolicy(jitter=False), _never, sleep=_async_recorder(slept)
-        )
-
-    assert slept == []
+    try:
+        return retry.run(policy, call), calls
+    except Exception:
+        return None, calls
 
 
-async def test_run_with_retry_async_gives_up_when_retry_after_exceeds_the_ceiling() -> None:
-    slept: list[float] = []
-
-    with pytest.raises(TempFailError, match="exited 75"):
-        await run_with_retry_async(
-            _raise_temp_fail_async,
-            RetryPolicy(jitter=False),
-            _always,
-            sleep=_async_recorder(slept),
-            retry_after=lambda _err: 3600.0,
-        )
-
-    assert slept == []
+def test_retries_retryable_until_success() -> None:
+    policy, waits = fast()
+    assert calls_until(policy, 2, lambda: transient(PULL)) == (3, 3)
+    assert len(waits) == 2
 
 
-async def test_run_with_retry_async_honors_a_server_retry_after_above_max_backoff() -> None:
-    slept: list[float] = []
-
-    with pytest.raises(TempFailError, match="exited 75"):
-        await run_with_retry_async(
-            _raise_temp_fail_async,
-            RetryPolicy(attempts=2, jitter=False),
-            _always,
-            sleep=_async_recorder(slept),
-            retry_after=lambda _err: 120.0,
-        )
-
-    assert slept == [120.0]
+def test_returns_a_non_retryable_error_at_once() -> None:
+    policy, waits = fast()
+    error = permanent(PULL)
+    with pytest.raises(type(error)) as caught:
+        retry.run(policy, lambda: (_ for _ in ()).throw(error))
+    assert caught.value is error
+    assert calls_until(policy, 5, lambda: permanent(PULL)) == (None, 1)
+    assert waits == []
 
 
-async def test_run_with_retry_async_threads_jitter_through_to_the_delay_generator() -> None:
-    slept: list[float] = []
-    draws: list[tuple[float, float]] = []
+def test_returns_the_last_error_unchanged_when_attempts_run_out() -> None:
+    policy, _ = fast()
+    raised: list[Exception] = []
 
-    with pytest.raises(TempFailError, match="after 3 attempts"):
-        await run_with_retry_async(
-            _raise_temp_fail_async,
-            RetryPolicy(),
-            _always,
-            sleep=_async_recorder(slept),
-            random_fn=_recording_uniform(draws),
-        )
+    def call() -> None:
+        raised.append(transient(PULL, f"attempt {len(raised) + 1}"))
+        raise raised[-1]
 
-    assert draws == [(0.0, 1.0), (0.0, 2.0)]
-    assert slept == [1.0, 2.0]
+    with pytest.raises(CommandError) as caught:
+        retry.run(policy, call)
+    assert len(raised) == 3
+    assert caught.value.document.error.message == "attempt 3"
+    assert caught.value is raised[-1]
 
 
-async def test_run_with_retry_async_leaves_non_process_errors_untouched() -> None:
-    slept: list[float] = []
-
-    async def boom() -> str:
-        raise RuntimeError("connection reset")
-
-    with pytest.raises(RuntimeError, match="connection reset"):
-        await run_with_retry_async(boom, RetryPolicy(attempts=2, jitter=False), _always, sleep=_async_recorder(slept))
-
-    assert slept == [1.0]
+@pytest.mark.parametrize(("attempts", "expected"), [(0, 1), (-4, 1), (1, 1), (2, 2), (5, 5)])
+def test_attempts_are_the_total_and_below_one_counts_as_one(attempts: int, expected: int) -> None:
+    policy, _ = fast(attempts=attempts)
+    assert calls_until(policy, 99, lambda: transient(PULL)) == (None, expected)
 
 
-async def test_run_with_retry_async_falls_back_to_asyncio_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
-    slept: list[float] = []
-    monkeypatch.setattr("ocx_sdk._retry.asyncio.sleep", _async_recorder(slept))
-
-    with pytest.raises(TempFailError, match="exited 75"):
-        await run_with_retry_async(_raise_temp_fail_async, RetryPolicy(attempts=2, jitter=False), _always)
-
-    assert slept == [1.0]
+def test_a_value_returns_at_once() -> None:
+    policy, waits = fast()
+    assert calls_until(policy, 0, lambda: transient(PULL)) == (1, 1)
+    assert waits == []
 
 
-async def test_run_with_retry_async_ignores_the_synchronous_policy_sleep() -> None:
-    policy_slept: list[float] = []
-    slept: list[float] = []
-    policy = RetryPolicy(attempts=2, jitter=False, sleep=policy_slept.append)
-
-    with pytest.raises(TempFailError, match="exited 75"):
-        await run_with_retry_async(_raise_temp_fail_async, policy, _always, sleep=_async_recorder(slept))
-
-    assert policy_slept == []
-    assert slept == [1.0]
+def test_mutating_needs_opt_in() -> None:
+    policy, _ = fast()
+    assert calls_until(policy, 99, lambda: transient(PUSH))[1] == 1
+    assert calls_until(policy, 99, lambda: ExitedError(75, b"", PUSH))[1] == 1
+    opted_in, _ = fast(mutating=True)
+    assert calls_until(opted_in, 99, lambda: transient(PUSH))[1] == 3
+    assert calls_until(opted_in, 99, lambda: ExitedError(75, b"", PUSH))[1] == 3
 
 
-def test_retry_driver_reports_attempts_through_the_process_error_contract() -> None:
-    slept: list[float] = []
+def test_never_retries_passthrough() -> None:
+    policy, _ = fast(mutating=True)
+    for command in sorted(contract.PASSTHROUGH):
+        assert calls_until(policy, 99, lambda command=command: transient(command))[1] == 1, command
+        assert calls_until(policy, 99, lambda command=command: ExitedError(75, b"", command))[1] == 1, command
 
-    with pytest.raises(OcxProcessError, match="exited 75") as caught:
-        run_with_retry(_raise_temp_fail, RetryPolicy(attempts=2, jitter=False), _always, sleep=slept.append)
 
-    assert caught.value.retryable is True
-    assert caught.value.attempts == 2
+@pytest.mark.parametrize("command", ["", "no such command", "Package Pull", "package pull "])
+def test_never_retries_an_unknown_or_empty_command(command: str) -> None:
+    policy, _ = fast(mutating=True)
+    assert calls_until(policy, 99, lambda: transient(command))[1] == 1
+    assert calls_until(policy, 99, lambda: ExitedError(75, b"", command))[1] == 1
+
+
+def test_command_sets_are_inside_the_command_list() -> None:
+    assert contract.PASSTHROUGH <= set(contract.COMMANDS)
+    assert contract.MUTATING <= set(contract.COMMANDS)
+
+
+def test_every_command_follows_its_set() -> None:
+    default, _ = fast()
+    opted_in, _ = fast(mutating=True)
+    for command in contract.COMMANDS:
+        error = transient(command)
+        passthrough = command in contract.PASSTHROUGH
+        mutating = command in contract.MUTATING
+        assert default.should_retry(error) is (not passthrough and not mutating), command
+        assert opted_in.should_retry(error) is (not passthrough), command
+
+
+def test_should_retry_is_the_decision_run_makes() -> None:
+    policy, _ = fast()
+    for error in (
+        transient(PULL),
+        permanent(PULL),
+        transient(PUSH),
+        ExitedError(75, b"", PULL),
+        ExitedError(1, b"", PULL),
+    ):
+        expected = 3 if policy.should_retry(error) else 1
+        assert calls_until(policy, 99, lambda error=error: error)[1] == expected
+
+
+def test_classification_is_true_for_a_retryable_document_and_exit_75() -> None:
+    assert is_retryable(transient(PULL))
+    assert is_retryable(ExitedError(75, b"", PULL))
+    assert retry.TEMP_FAIL == 75
+
+
+def test_classification_is_false_for_everything_else() -> None:
+    others: list[BaseException] = [
+        permanent(PULL),
+        document(PULL, 75, "temp_fail", False),
+        ExitedError(1, b"", PULL),
+        ExitedError(None, b"", PULL),
+        BinaryNotFoundError(),
+        SpawnError(OSError("spawn")),
+        ContractMismatchError(PULL, 1, 2),
+        CallCancelledError(),
+        TimedOutError(1.0, PULL),
+        ValueError("temporary failure"),
+    ]
+    policy, _ = fast(mutating=True)
+    for error in others:
+        assert not is_retryable(error), error
+        assert not policy.should_retry(error), error
+
+
+def test_classification_never_reads_the_message() -> None:
+    assert not is_retryable(document(PULL, 69, "unavailable", False, "retryable temp_fail exit 75 try again"))
+    assert is_retryable(document(PULL, 75, "temp_fail", True, ""))
+    assert is_retryable(ExitedError(75, b"not retryable", PULL))
+    assert not is_retryable(ExitedError(1, b"temporary failure, try again, status 75", PULL))
+
+
+def test_a_non_exception_raise_is_not_caught() -> None:
+    policy, _ = fast()
+
+    def call() -> None:
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        retry.run(policy, call)
+
+
+@pytest.mark.parametrize("field", ["initial_delay", "max_delay"])
+@pytest.mark.parametrize("value", [-1.0, float("nan"), float("inf"), float("-inf")])
+def test_a_negative_or_non_finite_delay_is_refused(field: str, value: float) -> None:
+    with pytest.raises(ValueError, match=field):
+        RetryPolicy(**{field: value})  # type: ignore[arg-type]
+
+
+def test_failed_outcome_and_raw_are_returned_not_retried() -> None:
+    policy, waits = fast(mutating=True)
+    failed = Failed(report="report", exit_code=ExitCode.TEMP_FAIL)
+    raw = Raw(exit_code=ExitCode.TEMP_FAIL, stdout=b"", stderr=b"", command=PULL)
+    for value in (failed, raw):
+        calls = 0
+
+        def call(value: object = value) -> object:
+            nonlocal calls
+            calls += 1
+            return value
+
+        assert retry.run(policy, call) is value
+        assert calls == 1
+    assert waits == []
+
+
+def test_policy_defaults() -> None:
+    policy = RetryPolicy()
+    assert (policy.attempts, policy.initial_delay, policy.max_delay) == (3, 1.0, 30.0)
+    assert (policy.jitter, policy.mutating, policy.cancel, policy.sleep) == (True, False, None, None)
+
+
+def test_delay_without_jitter_is_the_exact_bound() -> None:
+    policy = RetryPolicy(jitter=False)
+    assert [policy.delay(n) for n in range(1, 8)] == [1.0, 2.0, 4.0, 8.0, 16.0, 30.0, 30.0]
+    assert policy.delay(0) == 1.0
+    short = RetryPolicy(jitter=False, initial_delay=0.1, max_delay=0.5)
+    assert [short.delay(n) for n in range(1, 6)] == pytest.approx([0.1, 0.2, 0.4, 0.5, 0.5])
+
+
+@pytest.mark.parametrize("retry_number", [1, 63, 64, 1024, 1025, 10**6, 10**100])
+def test_delay_never_overflows(retry_number: int) -> None:
+    capped = RetryPolicy(jitter=False, initial_delay=1e308, max_delay=1e308)
+    assert capped.delay(retry_number) == 1e308
+    jittered = RetryPolicy()
+    assert 0.0 <= jittered.delay(retry_number) <= 30.0
+
+
+def test_delay_with_jitter_stays_inside_the_bound_and_varies() -> None:
+    policy = RetryPolicy()
+    draws = {policy.delay(3) for _ in range(200)}
+    assert all(0.0 <= draw <= 4.0 for draw in draws)
+    assert len(draws) > 1
+
+
+def test_run_waits_the_policy_delay_between_attempts_only() -> None:
+    policy, waits = fast(attempts=4, initial_delay=0.01)
+    assert calls_until(policy, 99, lambda: transient(PULL))[1] == 4
+    assert waits == pytest.approx([0.01, 0.02, 0.04])
+
+
+def test_cancel_before_the_wait_stops_with_the_injected_sleep_unused() -> None:
+    token = CancelToken()
+    token.cancel()
+    policy, waits = fast(cancel=token)
+    calls = 0
+
+    def call() -> None:
+        nonlocal calls
+        calls += 1
+        raise transient(PULL)
+
+    with pytest.raises(CallCancelledError):
+        retry.run(policy, call)
+    assert (calls, waits) == (1, [])
+
+
+def test_cancel_during_an_injected_sleep_stops_before_the_next_call() -> None:
+    token = CancelToken()
+    policy = RetryPolicy(jitter=False, cancel=token, sleep=lambda _seconds: token.cancel())
+    calls = 0
+
+    def call() -> None:
+        nonlocal calls
+        calls += 1
+        raise transient(PULL)
+
+    with pytest.raises(CallCancelledError):
+        retry.run(policy, call)
+    assert calls == 1
+
+
+def test_cancel_during_the_wait_ends_it_at_once() -> None:
+    """The 50 ms wake-up contract rests on `Event.wait`; the test only proves the wait ends long before its delay."""
+    token = CancelToken()
+    policy = RetryPolicy(jitter=False, initial_delay=30.0, max_delay=30.0, cancel=token)
+    waiting = threading.Event()
+    calls = 0
+
+    def call() -> None:
+        nonlocal calls
+        calls += 1
+        waiting.set()
+        raise transient(PULL)
+
+    def fire() -> None:
+        if waiting.wait(10.0):
+            token.cancel()
+
+    canceller = threading.Thread(target=fire)
+    canceller.start()
+    started = time.monotonic()
+    with pytest.raises(CallCancelledError):
+        retry.run(policy, call)
+    elapsed = time.monotonic() - started
+    canceller.join(10.0)
+    assert not canceller.is_alive()
+    assert calls == 1
+    assert elapsed < 5.0
+
+
+def test_an_unfired_token_lets_the_wait_run_out() -> None:
+    policy = RetryPolicy(jitter=False, initial_delay=0.001, cancel=CancelToken())
+    assert calls_until(policy, 1, lambda: transient(PULL)) == (2, 2)
+
+
+def test_the_real_wait_runs_without_a_token() -> None:
+    policy = RetryPolicy(jitter=False, initial_delay=0.001)
+    assert calls_until(policy, 1, lambda: transient(PULL)) == (2, 2)
