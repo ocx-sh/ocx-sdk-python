@@ -1,5 +1,5 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: v0.3.1-1-g723b544
+_commit: v0.3.8
 _src_path: https://github.com/ocx-sh/conventions.git
 bazel: false
 deep_os:
