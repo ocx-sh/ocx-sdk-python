@@ -14,3 +14,12 @@ em {
 .pyd-no-members {
   font-style: normal;
 }
+
+/*
+ * A plain `text` fence (the Output blocks) gets Shiki's fallback foreground #bbbbbb, which is 1.8:1 on the
+ * light code background and fails Lighthouse color-contrast. Use the theme's code foreground instead;
+ * drop this once the theme's Expressive Code theme sets a foreground for unscoped text.
+ */
+.expressive-code .ec-line span[style='--0:#bbbbbb'] {
+  color: var(--ocx-color-code-fg);
+}

@@ -1,0 +1,6 @@
+{
+  "threshold": 700,
+  "pageBase": 290,
+  "costs": { "class": 26, "function": 34, "constant": 23, "method": 22, "field": 20 },
+  "source": "Measured in Chromium (DOM elements, scripts off) on the 94 reference pages of the P13.4 build, theme 0.7.0. Own elements per member: class 21.3, function 28.9, constant 17.6, method 16.9, field 15.1 (heaviest page: error-detail-3/types, 3173 elements for 150 fields). Each cost adds 4.5 for the two table-of-contents entries (desktop and mobile) the member's heading brings. pageBase is the empty page fact-out/ (290)."
+}

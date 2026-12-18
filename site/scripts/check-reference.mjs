@@ -1,37 +1,28 @@
-// Fails when a public symbol is on no API group page, or on more than one: a class split over several
-// pages (reference-groups.mjs) lists its members by hand, so a new method would otherwise vanish.
-// Reads the expected set from griffe (same pinned version as the build) and the built pages from dist/.
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+// Fails when a public name or member is on no built API page, a built page member is not public, or the command map lost its table. The expected set comes from the griffe
+// dump gen-content.mjs wrote for the build (the same one reference-groups.mjs packs); the built pages from dist/.
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { API_BASE, PACKAGE } from '../reference-groups.mjs';
+import { API_BASE, DUMP, PACKAGE, entriesFromDump } from '../reference-groups.mjs';
 
 const site = fileURLToPath(new URL('..', import.meta.url));
 
-/** Dotted ids of everything starlight-pydocs documents for the package's `__all__`. */
+/** Dotted ids of every public name and public member, each under the canonical path `entriesFromDump` chose. */
 export function expectedIds(dump) {
-  const root = dump[PACKAGE];
-  const find = (path) => path.split('.').slice(1).reduce((node, part) => node?.members?.[part], root);
-  const ids = [];
-  const walk = (node, id) => {
-    ids.push(id);
-    for (const [name, m] of Object.entries(node.members ?? {})) {
-      if (name.startsWith('_') || m.is_imported || m.is_public === false) continue;
-      if (m.kind === 'module') continue;
-      walk(m, `${id}.${name}`);
-    }
-  };
-  for (const name of root.exports) {
-    const entry = root.members[name];
-    let target = entry;
-    while (target?.kind === 'alias') target = find(target.target_path);
-    if (!target || target.kind === 'module') continue;
-    walk(target, `${PACKAGE}.${name}`);
-  }
-  return ids;
+  return entriesFromDump(dump).entries.flatMap((e) => [`${PACKAGE}.${e.path}`, ...e.members.map((m) => `${PACKAGE}.${e.path}.${m.name}`)]);
 }
+
+/** Expected ids that appear on no built page. */
+export const missingIds = (dump, built) => expectedIds(dump).filter((id) => !built.has(id));
+
+/** Built ids that no public name or member accounts for. */
+export const extraIds = (dump, built) => {
+  const expected = new Set(expectedIds(dump));
+  return [...built.keys()].filter((id) => !expected.has(id));
+};
+
+/** Problems with the built main command-map page: part 1 holds the top-level command table (a part once took its slug). */
+export const commandMapGaps = (html) => (html.includes('id="top-level-commands"') ? [] : ['the command-map page lacks the "Top-level commands" table (a split part may have taken its slug)']);
 
 /** Every `data-pydocs-path` id on the built group pages, with how many times it appears. */
 export function builtIds(dist) {
@@ -47,20 +38,16 @@ export function builtIds(dist) {
 }
 
 function main() {
-  const tmp = mkdtempSync(join(tmpdir(), 'ocx-griffe-'));
-  const out = join(tmp, 'dump.json');
-  const run = spawnSync('uvx', ['--from', 'griffe==2.3.0', 'griffe', 'dump', PACKAGE, '-s', '../src', '-f', '-d', 'google', '-o', out], { cwd: site, encoding: 'utf8' });
-  if (run.status !== 0) throw new Error(`griffe failed: ${run.stderr}`);
-  const dump = JSON.parse(readFileSync(out, 'utf8'));
-  rmSync(tmp, { recursive: true, force: true });
-
+  if (!existsSync(DUMP)) throw new Error(`${DUMP} is missing: \`pnpm gen\` writes it`);
+  const dump = JSON.parse(readFileSync(DUMP, 'utf8'));
   const built = builtIds(join(site, 'dist'));
-  const expected = expectedIds(dump);
-  const missing = expected.filter((id) => !built.has(id));
-  if (missing.length) {
-    console.error(`API symbols on no group page (add them to site/reference-groups.mjs):\n  ${missing.join('\n  ')}`);
-    process.exitCode = 1;
-  }
+  const problems = [
+    [`Public names and members on no built page (check site/reference-groups.mjs and starlight-pydocs)`, missingIds(dump, built)],
+    [`Built page members that are not public (give the module an __all__ or hide the name)`, extraIds(dump, built)],
+    [`Command map`, commandMapGaps(readFileSync(join(site, 'dist/reference/command-map/index.html'), 'utf8'))],
+  ].filter(([, ids]) => ids.length);
+  for (const [title, ids] of problems) console.error(`${title}:\n  ${ids.join('\n  ')}`);
+  if (problems.length) process.exitCode = 1;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

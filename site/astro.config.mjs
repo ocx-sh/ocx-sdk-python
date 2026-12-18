@@ -5,6 +5,9 @@ import { defineConfig } from 'astro/config';
 import starlightPydocs, { createPydocsSidebarGroup } from 'starlight-pydocs';
 import ocxGroupTitles from './plugins/group-titles.mjs';
 import { API_BASE, GROUPS, PACKAGE } from './reference-groups.mjs';
+import { SIDEBAR } from './sidebar.mjs';
+
+if (!GROUPS.length) throw new Error('no API groups: run `pnpm gen` first, it writes the griffe dump reference-groups.mjs packs');
 
 const HIDDEN = createPydocsSidebarGroup();
 
@@ -20,8 +23,8 @@ export default defineConfig({
       description: 'Python SDK for OCX.',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/ocx-sh/ocx-sdk-python' }],
       editLink: { baseUrl: 'https://github.com/ocx-sh/ocx-sdk-python/edit/main/docs/' },
-      // The docs use ```pycon fences (Sybil runs their >>> examples); Shiki has no such grammar.
-      expressiveCode: { shiki: { langAlias: { pycon: 'python', 'python-contract': 'python', 'python-no-run': 'python' } } },
+      // Fence languages carry the docs tier suffix (python-run, python-norun, bash-norun); Shiki knows none of them.
+      expressiveCode: { shiki: { langAlias: { 'python-run': 'python', 'python-norun': 'python', 'bash-norun': 'bash' } } },
       plugins: [
         ocxTheme(),
         ocxGroupTitles(),
@@ -48,52 +51,7 @@ export default defineConfig({
           components: { ModuleDoc: './components/ModuleDoc.astro', Signature: './components/Signature.astro', ClassDoc: './components/ClassDoc.astro' },
         }),
       ],
-      sidebar: [
-        { label: 'Home', link: '/' },
-        {
-          label: 'Start',
-          items: ['guide/quickstart', 'guide/bootstrap'],
-        },
-        {
-          label: 'Guides',
-          items: [
-            'guide/run-pinned-tools',
-            'guide/pytest-fixture',
-            'guide/cross-platform',
-            'guide/async',
-            'guide/from-subprocess',
-            'guide/projects',
-            'guide/authoring',
-            'guide/troubleshooting',
-            'guide/reproducible-ci',
-            'guide/hermetic-ci',
-            'guide/vendoring',
-          ],
-        },
-        {
-          label: 'Concepts',
-          items: [
-            'guide/concepts/why-a-wrapper',
-            'guide/concepts/compatibility',
-            'guide/concepts/concurrency',
-            'guide/concepts/errors-and-security',
-          ],
-        },
-        {
-          label: 'Reference',
-          items: [
-            'reference/api',
-            'reference/command-map',
-            'reference/environment',
-            'reference/compatibility-checklist',
-          ],
-        },
-        {
-          label: 'Contributing',
-          items: ['contributing', 'contributing/setup', 'contributing/docs', 'contributing/releasing'],
-        },
-        'changelog',
-      ],
+      sidebar: SIDEBAR,
     }),
   ],
 });
