@@ -1,9 +1,9 @@
 [metadata]
 lock_version = 4
 declaration_hash_version = 1
-declaration_hash = "sha256:f56014bfe37356c459a6b8e013598c75865892cc02ab8eadc1c1deaa3e6bead4"
+declaration_hash = "sha256:a3ae9e86ef748e553c8c4044e1cf2687c02300a17d3ea6bd2c23c1087b6a8fa5"
 generated_by = "ocx 0.6.8"
-generated_at = "2026-12-17T23:14:22Z"
+generated_at = "2026-12-18T04:18:28Z"
 
 [[tool]]
 name = "task"
@@ -132,6 +132,19 @@ declared = "ocx.sh/prek/prek:0.5.5"
 "windows/arm64" = "sha256:ed750a879ca31ef63675eccd7d182a549c9ea5d375ca5a6404f308babc6d1b0c"
 
 [[tool]]
+name = "sdkgen"
+group = "lint"
+repository = "ghcr.io/ocx-sh/ocx/sdkgen"
+declared = "ghcr.io/ocx-sh/ocx/sdkgen:0.7.0-canary_20261218035023"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:a14fffabde1e1fbf7a4a46432b7d00d07c72d139ea91acfab6f2499e2b36bdcc"
+"darwin/arm64" = "sha256:aa9bc9667412b65e9d3df1e3614342a9ac79acdf916cf86300e094702373e680"
+"linux/amd64" = "sha256:ca9b8f24f3c559990f9dc165e9fd1331907969eaad5a621659f180439629e43f"
+"linux/arm64" = "sha256:bfb8e7dec5a4fe053a51860ca750343e7f4d3cafedb681da0ad30b86a799d6c7"
+"windows/amd64" = "sha256:919bd455a23adaa8e6b441ce53d97c16b8c538eaff4f2bc24d33e704249acbf9"
+
+[[tool]]
 name = "uv"
 group = "lint"
 repository = "ocx.sh/astral-sh/uv"
@@ -160,6 +173,34 @@ declared = "ocx.sh/git-cliff/git-cliff:2.14.2"
 "linux/arm64" = "sha256:0ef5b24785e0c82e9e71b6695908c74c0d80b3273080ba10efdd8c416f23cbe4"
 "windows/amd64" = "sha256:a60055c818e4dc5856f76d5e3419bbbf4cba33f25ba9b70a6f3f81bacb5f5b43"
 "windows/arm64" = "sha256:2a6cd5be4e38a61f1295871321487f1e2e2fd4d9f3dea2368898625f7a5b1f9a"
+
+[[tool]]
+name = "ocx"
+group = "test"
+repository = "ocx.sh/ocx/cli"
+declared = "ocx.sh/ocx/cli:0.7.0-canary_20261215193821"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:13eec287a26249e7ad134242bd3aa711f5f643d0c51c726e00b76d2ca760d35c"
+"darwin/arm64" = "sha256:d3a63fb2d9effbb2b2e986b99ebcf2ad862f58c09d5a918e2fc23d4a212e4bcb"
+"linux/amd64" = "sha256:49509346b0003d6563a259325296f17d5cb0a0e1e40f6967bb2780b24a9c7174"
+"linux/arm64" = "sha256:38b4a09ca091db6bc70e5e3301d1f7339b1bccdb9d455f889fad8e4134375c4d"
+"windows/amd64" = "sha256:1c450b506a100d0d48531cd3ca03e4e0b7061a594938f2f152d4415b9a6d574a"
+"windows/arm64" = "sha256:fd5f787542455dfa51ff745967cd52a7e9fc5def30e52bc7440d13e53df88bba"
+
+[[tool]]
+name = "ocx-previous"
+group = "test"
+repository = "ocx.sh/ocx/cli"
+declared = "ocx.sh/ocx/cli:0.6.8_20261115222333"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:f1274ea8dadc4f7eee690ecfa0ea9535f7ee0b5129ad072b89a51db494f7337a"
+"darwin/arm64" = "sha256:3b9332bb29d001fa092a2d7931ffc4e944073050ab97ae78048e4e34079c3f58"
+"linux/amd64" = "sha256:06f825a29e1c899ca75139af2b6622d21748c569bf023f4445017a61ce6148ff"
+"linux/arm64" = "sha256:058f110b4e3abdf503efa94168b601b662d981d5131e08a31b93c9c90fd2e96a"
+"windows/amd64" = "sha256:59dfb86e7e8e504a0eadad2a450910ac61d2ab92074c4bd12e9782983f54583c"
+"windows/arm64" = "sha256:e02631668c2f14683900fd5a8cb6e144ce28a95a96833c78c826671252a4c50c"
 
 [[tool]]
 name = "uv"

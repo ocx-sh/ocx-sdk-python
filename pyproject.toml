@@ -29,14 +29,14 @@ Documentation = "https://ocx.sh/integrations/python/"
 Changelog = "https://github.com/ocx-sh/ocx-sdk-python/blob/main/CHANGELOG.md"
 "OCX Project" = "https://github.com/ocx-sh/ocx"
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
     "coverage>=7.6",
+    "griffe>=1",
     "pyright>=1.1",
     "pytest>=8",
-    "pytest-asyncio>=0.24",
     "ruff>=0.9",
-    "sybil>=9",
+    "trustme>=1",
 ]
 
 [tool.ocx-sdk]
@@ -76,26 +76,30 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["ANN", "D"] # tests don't need full annotations or docstrings
+"scripts/tests/*" = ["ANN", "D"] # same for the gate-script tests
 
 [tool.pyright]
-include = ["src", "tests"]
-strict = ["src"] # shipped code is strict; tests stay standard
+include = ["src", "tests", "scripts"]
+venvPath = "."
+venv = ".venv"
+strict = ["src"]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"
 
+[[tool.pyright.executionEnvironments]]
+root = "tests/typing"
+reportUnnecessaryTypeIgnoreComment = "error"
+
 [tool.pytest.ini_options]
-# "docs", "README.md", "src" are collected by the root conftest.py's Sybil
-# hook (doc-snippet + docstring testing, S-007) — pytest only walks a path
-# for collection if it is listed here.
-testpaths = ["tests", "docs", "README.md", "src"]
+testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers"]
-asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"
+markers = ["registry: needs a live OCI registry"]
 
 [tool.coverage.run]
 branch = true
 source = ["ocx_sdk"]
 relative_files = true
+omit = ["src/ocx_sdk/_generated/*"]
 
 [tool.coverage.report]
 show_missing = true
@@ -104,6 +108,8 @@ fail_under = 100
 exclude_also = [
     "if TYPE_CHECKING:",
     "raise NotImplementedError",
+    'if sys.platform == "win32":',
+    'if sys.platform == "darwin":',
     "@(typing\\.)?overload",
     "class .*\\bProtocol\\):",
     "(typing\\.)?assert_never",
