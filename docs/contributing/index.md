@@ -1,18 +1,24 @@
-<!-- doc_type: how-to -->
+<!-- doc_type: landing -->
 <!-- doc_tier: everyday -->
 
 # Contributing
 
-- **[Setup](setup.md)** — bootstrap OCX, `uv`, `task`.
-- **[Writing docs](docs.md)** — preview the site, add new pages.
-- **[Releasing](releasing.md)** — tag flow + one-time PyPI trusted-publisher setup.
+Set up the toolchain, then run the gate before every commit:
 
-Read the project rules at the top of the repository if you're touching
-non-trivial code:
+```bash
+ocx exec -- task verify
+```
 
-- [`.claude/rules/quality-core.md`](https://github.com/ocx-sh/ocx-sdk-python/blob/main/.claude/rules/quality-core.md) — SOLID / DRY / KISS / YAGNI
-- [`.claude/rules/quality-python.md`](https://github.com/ocx-sh/ocx-sdk-python/blob/main/.claude/rules/quality-python.md) — Python 3.12+
-- [`.claude/rules/quality-tests.md`](https://github.com/ocx-sh/ocx-sdk-python/blob/main/.claude/rules/quality-tests.md) — pytest standards
-- [`.claude/rules/workflow-git.md`](https://github.com/ocx-sh/ocx-sdk-python/blob/main/.claude/rules/workflow-git.md) — branches + conventional commits
+- [Setup](setup.md) installs OCX and the toolchain this repo pins.
+- [Writing docs](docs.md) previews the site and binds examples to tests.
+- [Regenerate the generated layer](generated-layer.md) rebuilds `src/ocx_sdk/_generated/`.
+- [Releasing](releasing.md) cuts a tag and registers the PyPI publisher.
 
-Every change lands through `ocx exec -- task verify`.
+Read the project rules before you change non-trivial code:
+
+- [`quality-core.md`](https://github.com/ocx-sh/ocx-sdk-python/blob/main/.claude/rules/quality-core.md)
+  covers SOLID, DRY, KISS and YAGNI.
+- [`python-quality.md`](https://github.com/ocx-sh/ocx-sdk-python/blob/main/.claude/rules/python-quality.md)
+  covers Python 3.12, tests and the other quality rules.
+- [`workflow-git.md`](https://github.com/ocx-sh/ocx-sdk-python/blob/main/.claude/rules/workflow-git.md)
+  covers branches and conventional commits.
