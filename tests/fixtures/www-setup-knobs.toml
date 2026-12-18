@@ -1,0 +1,240 @@
+# The installer knobs of ../www-setup, the gaps of this SDK and the variables the SDK reads itself, each
+# mapped to what bootstrap does with it:
+#   honoured  bootstrap reads it from the `Options` snapshot (or has the field), so its name is in the provision sources
+#   ignored   accepted and changes nothing, so its name is nowhere in the provision sources
+#   session   the `ocx` child reads it; `Session` sets it and bootstrap never does, so the name is in `env.PUBLIC`
+# `tests/bootstrap/test_parity.py` rejects an entry without a class, an unknown field and a duplicate name.
+
+[[knob]]
+name = "OCX_INSTALL_VERSION"
+origin = "www-setup"
+class = "honoured"
+note = "`Options.version`; the installer reads it as the version to install."
+
+[[knob]]
+name = "OCX_INSTALL_DIST_URL"
+origin = "www-setup"
+class = "honoured"
+note = "`Options.dist_url`; https only."
+
+[[knob]]
+name = "OCX_INSTALL_MIRROR_URL"
+origin = "www-setup"
+class = "honoured"
+note = "`Options.mirror_url`; archives come from `<mirror>/<tag>/<filename>`."
+
+[[knob]]
+name = "OCX_INSTALL_CA_BUNDLE"
+origin = "www-setup"
+class = "honoured"
+note = "`Options.ca_bundle`; replaces the trust store for bootstrap downloads."
+
+[[knob]]
+name = "OCX_INSTALL_FORCE"
+origin = "www-setup"
+class = "honoured"
+note = "`Options.force`; installs a fresh binary even when an acceptable one exists."
+
+[[knob]]
+name = "OCX_INSTALL_QUIET"
+origin = "www-setup"
+class = "ignored"
+note = "Bootstrap prints nothing."
+
+[[knob]]
+name = "OCX_INSTALL_PRINT_PATH"
+origin = "www-setup"
+class = "ignored"
+note = "Bootstrap returns a `Found`, not a printed path."
+
+[[knob]]
+name = "OCX_INSTALL_NO_SMOKETEST"
+origin = "www-setup"
+class = "ignored"
+note = "The smoke test always runs: it decides whether an entry is usable."
+
+[[knob]]
+name = "OCX_INSTALL_DOWNLOADER"
+origin = "www-setup"
+class = "ignored"
+note = "There is no curl or wget; `urllib` downloads."
+
+[[knob]]
+name = "OCX_INSTALL_REPO"
+origin = "www-setup"
+class = "ignored"
+note = "URLs come from the manifest."
+
+[[knob]]
+name = "OCX_INSTALL_NO_SETUP"
+origin = "www-setup"
+class = "ignored"
+note = "Bootstrap never runs `ocx self setup`, so it is always set."
+
+[[knob]]
+name = "OCX_NO_MODIFY_PATH"
+origin = "www-setup"
+class = "ignored"
+note = "Bootstrap edits no PATH or profile."
+
+[[knob]]
+name = "GITHUB_PATH"
+origin = "www-setup"
+class = "ignored"
+note = "The installer appends a bin directory to it; bootstrap writes nothing outside the cache."
+
+[[knob]]
+name = "OCX_HOME"
+origin = "www-setup"
+class = "session"
+note = "The installer installs below it; the SDK installs in its own cache. The child reads it, so the session carries it."
+
+[[knob]]
+name = "OCX_MANAGED_CONFIG"
+origin = "www-setup"
+class = "session"
+note = "Reaches `ocx self setup` in the installer; the SDK never runs setup, so only the session sets it."
+
+[[knob]]
+name = "with_force"
+origin = "python-sdk-gap"
+class = "honoured"
+note = "`Options.force` sets it; the field and `OCX_INSTALL_FORCE` resolve to one value."
+
+[[knob]]
+name = "OCX_EXTRA_CA_CERTS"
+origin = "python-sdk-gap"
+class = "honoured"
+note = "`ensure` hands the CA bundle to the child as this variable unless the snapshot already names one."
+
+[[knob]]
+name = "OCX_OFFLINE"
+origin = "python-sdk-gap"
+class = "session"
+note = "A binary setting with no `Options` field; `Session.var` sets any public variable."
+
+[[knob]]
+name = "OCX_FROZEN"
+origin = "python-sdk-gap"
+class = "session"
+note = "A binary setting with no `Options` field; `Session.var` sets any public variable."
+
+[[knob]]
+name = "OCX_PATCHES"
+origin = "python-sdk-gap"
+class = "session"
+note = "A binary setting with no `Options` field; `Session.var` sets any public variable."
+
+[[knob]]
+name = "OCX_PATCH_SNAPSHOT"
+origin = "python-sdk-gap"
+class = "session"
+note = "A binary setting with no `Options` field; `Session.var` sets any public variable."
+
+[[knob]]
+name = "OCX_REMOTE"
+origin = "python-sdk-gap"
+class = "session"
+note = "A binary setting with no `Options` field; `Session.var` sets any public variable."
+
+[[knob]]
+name = "OCX_BLOB_DIR"
+origin = "python-sdk-gap"
+class = "session"
+note = "A binary setting with no `Options` field; `Session.var` sets any public variable."
+
+[[knob]]
+name = "OCX_BLOB_CACHE_DIR"
+origin = "python-sdk-gap"
+class = "session"
+note = "A binary setting with no `Options` field; `Session.var` sets any public variable."
+
+[[knob]]
+name = "OCX_ALLOW_YANKED"
+origin = "python-sdk-gap"
+class = "session"
+note = "A binary setting with no `Options` field; `Session.var` sets any public variable."
+
+[[knob]]
+name = "OCX_DEFAULT_REGISTRY"
+origin = "python-sdk-gap"
+class = "session"
+note = "A binary setting with no `Options` field; `Session.var` sets any public variable."
+
+[[knob]]
+name = "OCX_TELEMETRY"
+origin = "python-sdk-gap"
+class = "session"
+note = "A binary setting with no `Options` field; `Session.var` sets any public variable."
+
+[[knob]]
+name = "OCX_BINARY_PIN"
+origin = "sdk"
+class = "honoured"
+note = "Names the binary `discover` must use."
+
+[[knob]]
+name = "PATH"
+origin = "sdk"
+class = "honoured"
+note = "`discover` looks for `ocx` here."
+
+[[knob]]
+name = "Path"
+origin = "sdk"
+class = "honoured"
+note = "The Windows spelling of `PATH`."
+
+[[knob]]
+name = "XDG_CACHE_HOME"
+origin = "sdk"
+class = "honoured"
+note = "Locates the default cache root on Linux."
+
+[[knob]]
+name = "HOME"
+origin = "sdk"
+class = "honoured"
+note = "Locates the default cache root on Linux and macOS."
+
+[[knob]]
+name = "LOCALAPPDATA"
+origin = "sdk"
+class = "honoured"
+note = "Locates the default cache root on Windows."
+
+[[knob]]
+name = "HTTPS_PROXY"
+origin = "proxy"
+class = "honoured"
+note = "Read from the options snapshot by the HTTP client; `HTTP_PROXY` is not read."
+
+[[knob]]
+name = "https_proxy"
+origin = "proxy"
+class = "honoured"
+note = "Read from the options snapshot by the HTTP client; `HTTP_PROXY` is not read."
+
+[[knob]]
+name = "ALL_PROXY"
+origin = "proxy"
+class = "honoured"
+note = "Read from the options snapshot by the HTTP client; `HTTP_PROXY` is not read."
+
+[[knob]]
+name = "all_proxy"
+origin = "proxy"
+class = "honoured"
+note = "Read from the options snapshot by the HTTP client; `HTTP_PROXY` is not read."
+
+[[knob]]
+name = "NO_PROXY"
+origin = "proxy"
+class = "honoured"
+note = "Read from the options snapshot by the HTTP client; `HTTP_PROXY` is not read."
+
+[[knob]]
+name = "no_proxy"
+origin = "proxy"
+class = "honoured"
+note = "Read from the options snapshot by the HTTP client; `HTTP_PROXY` is not read."
