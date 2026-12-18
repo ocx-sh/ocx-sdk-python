@@ -2,8 +2,8 @@
 
 State: handed-off → loop · Updated: 2026-12-18
 Ratified: 2026-12-17 → loop
-Settled: 23 settled, 16 tentative, 0 open
-Confidence: ratified by the owner in the session of 2026-12-17; backed by three research files of 2026-12-17 and an adversarially verified review of this record (30 confirmed findings folded in as tentative items, open questions and verification lines)
+Settled: 26 settled, 21 tentative, 0 open
+Confidence: 23 items ratified by the owner in the session of 2026-12-17 and three more stated by the owner on 2026-12-18 (plain goal in the same session, bounded review loops, docs rework with captured examples); backed by three research files of 2026-12-17 and two adversarially verified reviews (of this record, and of the docs rule set, the sibling repositories and the docs baseline), folded in as tentative items, open questions and verification lines
 
 ## Intent
 
@@ -27,8 +27,10 @@ goal loop that runs unattended.
 - Keeping any public name, argument or behaviour of the current API for its own sake.
 - Merging, closing or rebasing the six dependabot pull requests, https://github.com/ocx-sh/ocx-sdk-python/pull/21 to
   https://github.com/ocx-sh/ocx-sdk-python/pull/26. The run lists those that conflict with the rebuilt tree.
-- Deleting this record, its three research files, the goal file or the review records of the run. The cleanup of
-  planning artifacts covers the earlier designs only.
+- Deleting this record, its three research files or the review records of the run. The cleanup of planning
+  artifacts covers the earlier designs only.
+- Running `/hex-loop`, writing a goal file, changing any settings file or restarting the session. The owner ruled
+  these out on 2026-12-18.
 - Building the SDK on a hand-written wire layer as a stand-in when the generator is late. The owner rejected that
   route on 2026-12-17.
 
@@ -68,6 +70,10 @@ The first sentence of each bullet is its goal-file title, which is cut at 120 ch
   records what differs from the house rules, and `AGENTS.md` describes the rebuilt repository.
 - [settled · agent] The docs and the site describe the rebuilt SDK only, and the docs gate passes. Every runnable
   example is bound to a test, and the site builds on the current `@ocx-sh/theme`.
+- [settled · human] The docs are reworked under the docs rule set and show usage examples whose output is captured
+  from a real run. The owner said on 2026-12-18: "can you stuff in to rework our docs according to our new docs
+  skill? Including caputred usage examples?". The rule set is `.claude/rules/docs-quality.md` with the skills
+  `docs-plan`, `docs-instrument`, `docs-review` and `docs-quality-reference`.
 - [settled · agent] `task verify` passes on the goal branch, and each deep-tier leg (Linux, macOS, Windows) passes or
   has a recorded reason. `task verify` is run locally.
 - [settled · human] The earlier unmerged work lands nowhere: `chore/ocx-0-7-0`, pull request 35 and issue 27 are read
@@ -85,7 +91,7 @@ The first sentence of each bullet is its goal-file title, which is cut at 120 ch
   corpus and over a backend-only first run. At the restate the owner added, in these words: "feel free to modify and
   merge the python changed for sdkgen in ocx". The run may therefore change the generator in `ocx-sh/ocx` and merge
   its pull request for the Python backend. This line records the choice and grants nothing: the grant is the
-  sentence the owner appends to `/hex-loop`. The run dispatches no release workflow.
+  sentence in the owner's goal text. The run dispatches no release workflow.
 - [settled · human] Unmerged earlier work is input only. The owner chose this on 2026-12-17 over starting the goal
   branch on `chore/ocx-0-7-0` and over leaving the three untouched.
 - [settled · human] "Never designed with older versions in mind" reaches the working tree only: code, tests,
@@ -102,6 +108,17 @@ The first sentence of each bullet is its goal-file title, which is cut at 120 ch
   which is the owner's act after the merge.
 - [settled · agent] Python-specific deviations from the house rules live in one repo-owned rule under
   `agentic/rules/`, as `../ocx-sdk-rust/agentic/rules/rust-library.md` does for Rust.
+- [settled · human] The run is a plain goal in the owner's current session. The owner said on 2026-12-18: "i dont
+  want changed settings or to restart a session, which the new hex-loop skills do, just plainly in this session
+  inlined". The run therefore uses no `/hex-loop`, no goal file and no hex goal verb, changes no settings file and
+  asks for no restart. Its done criteria are the bullets of `## Requirements`, and its grants are the sentences of
+  the goal text the owner pastes.
+- [settled · human] Review loops are bounded. The owner said on 2026-12-18: "there should be intermediate
+  review/execute loops bounded to two and then continue, the end loop should be bounded to 5, ending if no functinal
+  findings occur anymore". An intermediate review and fix loop, after a stage or a large chunk, runs at most two
+  rounds; the run then continues and carries what is left as recorded findings. The closing review and fix loop over
+  the whole result runs at most five rounds and ends at the first round with no functional finding. Findings that
+  are not functional, such as style or wording, do not start another round.
 
 ## Assumptions
 
@@ -130,13 +147,13 @@ Found by the review of this record on 2026-12-18. Each was checked against the r
 - [tentative · recon] `task copier:update` moves `.copier-answers.yml` from `v0.3.1-1-g723b544` to `v0.3.8` and
   rewrites template-owned files, among them `taskfiles/baseline.taskfile.yml` and the workflows `claude.yml`,
   `deploy-site.yml`, `issues.yml`, `verify-basic.yml` and `verify-deep.yml` under `.github/workflows/`. `release.yml`
-  is repo-owned. A goal loop protects existing CI paths, so the update needs the owner's allowance in the paste, and
-  the run unprotects only those paths. The update runs from a clean tree, after the grim commit.
+  is repo-owned. The change to existing CI files rests on the allowance in the owner's goal text. The update runs
+  from a clean tree, after the grim commit.
 - [tentative · recon] The rebuild changes `pyproject.toml`, `ocx.toml`, `grimoire.toml`, `uv.lock`, `ocx.lock`,
   `grimoire.lock`, `taskfile.yml`, `taskfiles/`, `AGENTS.md`, `.claude/` and `.github/workflows/`. These match the
   default one-way rules `dep.manifest`, `dep.lock`, `gate.files`, `agent.config` and `ci.config` of the hex queue.
-  A rule the owner did not pre-authorise in the permission question makes a merge range wait for a human. The run
-  treats such a rule as a stop and lists it in the final report.
+  Where a hex mode raises such a record, the allowance in the owner's goal text is its answer. A rule that text does
+  not cover is a stop, and the run lists it in the final report.
 - [tentative · recon] `.agents/memory/hex.md` was never initialised by `/hex-init`. Its pointer to `.claude/artifacts/`
   as plan home and its active-plan pointer to `.claude/artifacts/plan-0.2.0-ocx-0.6-adoption.md` are stale. The run
   writes plans to `.agents/plans/`, ADRs to `.agents/adrs/`, research to `.agents/research/`, reviews to
@@ -151,7 +168,7 @@ Found by the review of this record on 2026-12-18. Each was checked against the r
 - [tentative · recon] The default branch of `ocx-sh/ocx` is guarded by a ruleset: a pull request with one approving
   review, signed commits, rebase merges only, no force push. The only bypass is the organization admin, which the
   owner holds. The run cannot approve its own pull request, so the merge is a rebase merge with admin bypass
-  (`gh pr merge --rebase --admin`), after its checks are green, and only where the paste grants it. Commits are signed
+  (`gh pr merge --rebase --admin`), after its checks are green, and only where the goal text grants it. Commits are signed
   on this machine (`commit.gpgsign` with an ssh key).
 - [tentative · recon] A merge to `main` of `ocx-sh/ocx` publishes a canary without any act of this run:
   `../ocx/.github/workflows/canary.yml` dispatches `release.yml` in dev mode after a green `verify-basic`, and that
@@ -166,9 +183,10 @@ Found by the review of this record on 2026-12-18. Each was checked against the r
   `.tmp/`) has no pull request and no remote copy, so deleting it removes the only copy of those commits. Closing the
   pull request and the issue, deleting the remote branch, removing the worktree and deleting the local branch each
   need their own grant. The run records the tip commit in its final report before it deletes the branch.
-- [tentative · recon] The session starts with no allow rules: `.claude/settings.json` is `{ }` and no
-  `.claude/settings.local.json` exists. The run needs git, gh, cargo, `ocx exec`, task, uv, pnpm and docker without a
-  prompt, and writes in a worktree of `../ocx`. The owner starts the client in its unattended permission mode.
+- [tentative · recon] The repository holds no allow rules: `.claude/settings.json` is `{ }` and no
+  `.claude/settings.local.json` exists. The run needs git, gh, cargo, `ocx exec`, task, uv, pnpm and docker, and
+  writes in a worktree of `../ocx`. It runs in the owner's current session and permission mode. A command that is
+  denied is routed around, or the act is recorded as left for the owner.
 - [tentative · recon] The generator emits the contract minimum, as `contract::MINIMUM_OCX` in the Rust SDK, and nobody
   edits it by hand. The Rust SDK records two numbers (decision D13 of its goal file): the support floor 0.7.0 and the
   generated contract minimum 0.6.4. The generated tree is therefore outside the residue sweep of `## Verification`.
@@ -184,6 +202,36 @@ Found by the review of this record on 2026-12-18. Each was checked against the r
   `.agents/research/docs-use-cases.md`, the `Development Status` classifier in `pyproject.toml`, and the
   `typescript-essentials` bundle. Every `./agent-config/` entry that is removed is also removed from `grimoire.toml`,
   and the lock is refreshed in the same commit.
+- [tentative · agent] Reading of the owner's docs sentence. The rework runs in the order the rule set implies:
+  `docs-plan` first (one discovery artifact: tasks in three tiers, page inventory with types, coverage table, delete
+  list), then the pages are written from that inventory, then `docs-instrument` wires the gate, then `docs-review`
+  grades every page. A captured usage example is a runnable example whose shown output comes from running it against
+  the tested `ocx` binding, never from a typed transcript (DOC-EX-12), and whose run is a test in the required gate,
+  bound by a declared key (DOC-EX-01, DOC-EX-02). A runner that rewrites output into a page is never the only check
+  (DOC-EX-23).
+- [tentative · recon] Baseline of 2026-12-18: 27 pages under `docs/` and `README.md` declare a type, `CHANGELOG.md`
+  does not; `prose.py` reports 318 findings (DOC-PLAIN-01 215, DOC-PLAIN-02 92); no page shows output of a run; the
+  Sybil harness in `conftest.py` runs fences inline and binds none by key; no check of the rule set is wired into
+  `taskfile.yml` or CI; `site/scripts/gen-content.mjs` strips the declaration comments; `tests/fixtures/cli/` holds
+  hand-run captures of an older `ocx` that feed no page. As a library that wraps a CLI, the first-steps pages owe a
+  precondition sentence naming the binary (DOC-DISC-25) and a parity table (DOC-DISC-24).
+- [tentative · recon] Precedent for captured output exists in `../ocx` only: doc scripts with `# doc:` and
+  `# cast: true` headers under `../ocx/test/doc_scripts/`, a recorder (`../ocx/test/recordings/cast_recorder.py`,
+  `cast_layer.py`, `../ocx/test/src/cast_screen.py`) that runs them for real and writes asciinema casts, casts that
+  are git-ignored and regenerated in the site build, a staleness test (`../ocx/test/lint/test_cast_frames.py`), the
+  `Terminal` component of `@ocx-sh/theme` as player, and from theme 0.6.0 the `ShellSession` frame around a command
+  fence and an output fence. `../ocx-sdk-rust` shows no captured output; it binds fences to compiled tests
+  (`../ocx-sdk-rust/tests/docs/`, `../ocx-sdk-rust/scripts/doc_examples_rs.py`). This site is on theme 0.5.0, which
+  has `Terminal` and lacks `ShellSession`. Its Lighthouse budgets (11 KB script, 147 KB total) bound any player.
+- [tentative · recon] The shipped checks have defects that a verbatim copy of the rule's gate would hit:
+  `doc_examples.py` has no `--changed-only` and no `--bindings` although the rule and `checks.md` name them, and its
+  runnable tiers (`run`, `runnable`, `tested`) match none of this repository's fence tiers; `doc_declaration.py` and
+  `doc_examples.py` fail on a directory argument; `links_raw.py` fails at its documented arguments; a bare
+  `--root .` also scans `.agents/`, `.opencode/` and worktrees. The gate therefore passes explicit file lists, and
+  the defects go into a paste-ready issue for `ocx-sh/grimoire-lore`.
+- [tentative · recon] The recording rules bind as soon as the site records or plays anything: the recorder stays out
+  of the gate (DOC-EX-11), a recording is committed only when no build step regenerates it (DOC-EX-13), and a player
+  does not autoplay and keeps its controls (DOC-EX-15, DOC-EX-16). None of them has a script check.
 - [tentative · agent] The work is ordered in three stages with a stop point after each: the grim and baseline commits
   in this repository; the backend pull request in `../ocx` up to green checks and its merge; then regeneration, the
   hand-written layer, the gates and the docs. A run that cannot finish the second stage stops with the first stage
@@ -241,8 +289,8 @@ The first 120 characters of each `Recommended:` line carry the answer, because t
   Recommended: one named Python check per job in the plan; a job with no Python equivalent is marked
   `unverified: reading heuristic` in the deviation rule and is not dropped.
 - [NEEDS CLARIFICATION: How does the backend pull request in `ocx-sh/ocx` reach `main`, given the ruleset?]
-  Recommended: rebase merge with admin bypass for that one pull request, after green checks, where the paste grants
-  it. Without the grant the run stops at a green pull request and lists the merge for the owner. It never merges over a
+  Recommended: rebase merge with admin bypass for that one pull request, after green checks, where the goal text
+  grants it. Without the grant the run stops at a green pull request and lists the merge for the owner. It never merges over a
   red required check.
 - [NEEDS CLARIFICATION: How is the generator recorded and run before a published package carries the backend?]
   Recommended: merge the backend first, pause for the canary, then pin the package by tag and digest as the Rust SDK
@@ -267,7 +315,20 @@ The first 120 characters of each `Recommended:` line carry the answer, because t
   Recommended: no — the per-binding integration tier with a task-started `registry:2` pinned by digest replaces it,
   as `task test:integration` does in the Rust SDK. Keep a second, authenticated registry only if a family clause
   needs one.
-- [NEEDS CLARIFICATION: What does the run do when the paste lacks a grant that a requirement needs?]
+- [NEEDS CLARIFICATION: How is the output of a usage example captured, shown and kept fresh?]
+  Recommended: each guide example is one Python file in a tested example tree, bound by `# doc: <slug>` and run in
+  `task verify` against the tested `ocx` binding and the task-started registry. The page shows the code by inclusion
+  and the output the bound run printed, regenerated by the site build and never typed. A test fails when a page shows
+  output without a bound run or when a regenerated output differs from the shown one. A cast in the `Terminal`
+  player is added only for the quickstart and the bootstrap flow, reusing the recorder of `../ocx`.
+- [NEEDS CLARIFICATION: Where does the `docs-plan` discovery artifact live?]
+  Recommended: `.agents/discovery/`, the alternative the skill offers — the default `docs/discovery/` would be copied
+  into the published site by `site/scripts/gen-content.mjs`.
+- [NEEDS CLARIFICATION: Is a capture committed or regenerated?]
+  Recommended: regenerated by the site build and not committed, as DOC-EX-13 asks. If the deploy workflow cannot run
+  the tested `ocx` binding, captures are committed, a gate step regenerates and compares them, and the deviation rule
+  says so.
+- [NEEDS CLARIFICATION: What does the run do when the goal text lacks a grant that a requirement needs?]
   Recommended: the criterion reads not met, the run goes as far as its grants reach, and the final report lists the
   exact remaining commands for the owner. Work that does not depend on the missing act continues.
 
@@ -285,8 +346,8 @@ yet are named by their job; the plan gives each its name.
 - The pull request in `ocx-sh/ocx` shows the generated-Python tests, decode conformance and spawn conformance green
   in its own CI before the merge, and its state is MERGED, or the final report gives the reason it is not.
 - `.copier-answers.yml` names `_commit: v0.3.8`, and `task baseline:check` and `task lock:check` exit 0.
-- Commit order on the goal branch: the goal file; the grim artifacts with the grim pin; the baseline update; then
-  everything else. `task lock:check` exits 0 on the grim commit.
+- Commit order on the goal branch: the grim artifacts with the grim pin; the baseline update; then everything else.
+  `task lock:check` exits 0 on the grim commit.
 - Residue sweep, with the generated tree excluded. `grep -rnE '\bC-0[0-9]{2}\b|\bWP[0-9]+\b|\bS-0[0-9]{2}\b|ocx#[0-9]+|\bv0\.1\b|walking skeleton|legacy|formerly|previously|no longer'`
   over `src tests docs README.md AGENTS.md agentic taskfile.yml taskfiles pyproject.toml .github site/src site/scripts`
   reports no line that tells of an earlier release or design; every remaining hit is listed with its reason.
@@ -296,7 +357,16 @@ yet are named by their job; the plan gives each its name.
   state, and `.agents/memory/hex.md` names no plan that is not on disk.
 - `python -c "import ocx_sdk"` in an environment with the wheel alone succeeds, and `pyproject.toml`
   `[project] dependencies` is empty.
-- `task docs:build` exits 0 and the docs-quality gate reports no finding on a changed page.
+- `task docs:build` exits 0. The docs gate is wired into `task verify` and reports no MUST finding on any page: the
+  checks `doc_declaration.py`, `prose.py`, `page_type.py`, `landing_check.py`, `doc_examples.py` and `links_raw.py`
+  of `.claude/skills/docs-quality-reference/checks/` run over an explicit list of the published pages, `README.md`
+  and `CHANGELOG.md`. A `docs-review` pass over every page reports `clean`, or lists what is left with its rule ID.
+- The discovery artifact of `docs-plan` exists, and every page of its inventory exists with the declared type, or is
+  on its delete list.
+- Every runnable example in the docs has one test in the required gate, bound by a declared key. Every block of shown
+  output comes from a bound run: a planted change to an example's printed output turns the gate red. No typed
+  transcript and no committed recording that a build step regenerates remains (`git ls-files` over the capture
+  directory). A player, where one is used, does not autoplay and keeps its controls.
 - The deep tier is `.github/workflows/verify-deep.yml` (Ubuntu, macOS, Windows; nightly, by dispatch, or by the
   `run-deep` label). The goal pull request carries one run of it. A red leg is fixed, or recorded in the pull request
   body as one line with its failing test and the run link. A leg that did not run is named as not run. A Windows

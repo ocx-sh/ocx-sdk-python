@@ -38,9 +38,10 @@ and announced the substitution.
 - **Discussion handed off → loop (2026-12-18):**
   `.agents/discussions/sdk-family-rebuild.md` — rebuild of the SDK on the
   family contract and `ocx` 0.7.0, with a Python backend for `ocx-sdkgen`.
-  23 items settled by the owner on 2026-12-17. Next: `/hex-loop
-  .agents/discussions/sdk-family-rebuild.md`, goal branch
-  `hex/sdk-family-rebuild`. Research for it:
+  26 items settled by the owner on 2026-12-17 and 2026-12-18. Next: the
+  owner pastes a plain `/goal` text in the same session (no `/hex-loop`, no
+  goal file, no settings change); goal branch `hex/sdk-family-rebuild`.
+  Research for it:
   `.agents/research/research_rust_sdk_reference_map.md`,
   `.agents/research/research_python_sdk_state_inventory.md`,
   `.agents/research/research_python_generated_sdk_prior_art.md`.
