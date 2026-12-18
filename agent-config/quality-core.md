@@ -163,8 +163,5 @@ Verification claims must be evidence-backed. Hedging in review verdicts, commit 
 
 Each path-scoped — loads automatically when editing files of that language:
 
-- `quality-rust.md` — Rust-specific quality (ownership, async/Tokio, error handling, edition 2024)
-- `quality-python.md` — Python-specific quality (type hints, async, modern tooling)
-- `quality-typescript.md` — TypeScript-specific quality (strict mode, ESM, narrowing)
-- `quality-bash.md` — Bash script safety (`set -euo pipefail`, quoting, shellcheck)
-- `quality-vite.md` — Vite build-tool opinions (Vite 7/8, VitePress, Rolldown)
+- `python-quality.md` — Python-specific quality (type hints, async, modern tooling)
+- `typescript-quality.md` — TypeScript-specific quality (strict mode, ESM, narrowing)

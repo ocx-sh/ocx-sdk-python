@@ -2,7 +2,6 @@
 paths:
   - .github/workflows/**
   - .github/actions/**
-  - .github/dependabot.yml
 ---
 
 # CI Subsystem
@@ -35,12 +34,12 @@ This repo dogfoods OCX. CI uses `ocx-sh/setup-ocx@v1` exactly like local dev:
 steps:
   - uses: actions/checkout@v4
   - uses: ocx-sh/setup-ocx@v1
-  - run: task verify
+  - run: task ci:lint
 ```
 
 `setup-ocx` ACTIVATES the project when `ocx.toml` is present, so the tools `ocx.lock` pins are already on `PATH` for every step that follows — an `ocx exec -- task <name>` wrapper would be redundant indirection, not extra safety. Reach for `ocx exec --` only in a job that deliberately skips activation.
 
-`ocx.toml` resolves `task` and `uv` from `ocx.sh`; `uv` resolves Python linters from `pyproject.toml`'s `dev` extra. Three layers, one bootstrap.
+`ocx.toml` resolves `task` and, per group, the lint, test, release and docs tools from `ocx.sh`; `uv` resolves the Python linters from the `dev` dependency group of `pyproject.toml`. Three layers, one bootstrap.
 
 ### 3. Lint never blocks test results
 
@@ -64,14 +63,14 @@ Test results > lint results. Pattern: `continue-on-error: true` on linters + fin
     fi
 ```
 
-For this small repo a single `task verify` step is usually fine; split only when needed.
+The workflows split the gate into the `ci:lint`, `ci:test` and `ci:docs` entry points, one job each.
 
 ### 4. Security
 
 - **SHA-pin every action** — `uses: owner/action@<full-sha>  # vX.Y.Z`
 - **Minimal permissions** — declare at workflow level, elevate per-job
 - **No secrets in `run:` steps** — use `env:` intermediary to block script injection
-- **OIDC for cloud auth** — not static credentials (relevant once PyPI publish lands)
+- **OIDC for cloud auth** — not static credentials (`release.yml` publishes to PyPI through Trusted Publishing)
 - **No self-hosted runners**
 
 ### 5. Concurrency

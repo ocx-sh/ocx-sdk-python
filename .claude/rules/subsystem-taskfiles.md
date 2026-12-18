@@ -6,12 +6,12 @@ paths:
 
 # Taskfile Conventions
 
-[Taskfile](https://taskfile.dev) v3 is the project task runner. Single root `taskfile.yml` — this repo is small enough that splitting into subsystem taskfiles is unnecessary.
+[Taskfile](https://taskfile.dev) v3 is the project task runner. The root `taskfile.yml` holds the entry points and the Python tool tasks. It includes `taskfiles/baseline.taskfile.yml` (flat, template-owned) and the namespaces `sdkgen`, `family`, `scripts`, `test` and `docs`.
 
 ## OCX Conventions
 
-1. **`verify` is the contract.** `task verify` is the gate that must pass before commit (format check → lint → types → tests).
-2. **Composite tasks aggregate subtasks.** Each tool (lint, format, types, test) gets its own task so it's independently runnable. `verify` references composite tasks only — one entry per concern.
+1. **`verify` is the contract.** `task verify` is the gate that must pass before commit. It runs `ci:lint`, `ci:test`, `ci:docs`, `lock:check`, `baseline:check` and `secrets`, the sequence CI runs.
+2. **Composite tasks aggregate subtasks.** Each tool (lint, format, types, test) gets its own task so it's independently runnable. `verify` references composite tasks only: the `ci:*` entry points. CI workflows call the same `ci:*` tasks.
 3. **`default` runs `verify`.** Bare `task` does the right thing.
 
 ## Taskfile features in use
@@ -29,9 +29,9 @@ When adding tasks with expensive outputs, follow the standard pattern:
 
 ```yaml
 generate:
-  cmds: [uv run some-generator --input {{.INPUT}} --output src/ocx_sdk/_generated.py]
+  cmds: [uv run some-generator --input {{.INPUT}} --output build/generated.py]
   sources: ['{{.INPUT}}']
-  status: ['test src/ocx_sdk/_generated.py -nt {{.INPUT}}']
+  status: ['test build/generated.py -nt {{.INPUT}}']
 ```
 
 - `sources:` — fingerprinted; change triggers re-run.
@@ -41,7 +41,7 @@ generate:
 
 ## Includes and `dir:` scoping
 
-Only one taskfile in this repo, so include semantics don't apply. If the repo ever grows a `taskfiles/` directory:
+Included taskfiles live in `taskfiles/`. Inside one of them:
 
 | Variable | Resolves to |
 |---|---|

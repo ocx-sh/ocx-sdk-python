@@ -69,28 +69,13 @@ Confirm behavior unchanged.
 
 ## Phase 5: Review-Fix Loop
 
-Apply canonical Review-Fix Loop to each transformation's diff. Refactor-specific perspectives run first in Round 1:
+Run the review-fix loop on each transformation's diff. Refactor-specific perspectives run first in Round 1:
 - **Behavior preservation**: Diff change only structure, never behavior?
 - **Scope discipline**: Every line serve named transformation from Phase 2?
 - **Test integrity**: Any tests modified? (If so, behavior likely changed — flag)
 - **Code quality**: Transformation improve clarity without new smells?
 
-<!-- REVIEW_FIX_LOOP_CANONICAL_BEGIN -->
-Diff-scoped, bounded iterative review. Tier-scaled: 1 round at `low`, up to 3 rounds at `high`/`max`.
-
-**Round 1** — run every perspective on diff. Perspectives most likely find blockers run first (e.g. spec-compliance, correctness, behavior-preservation); if surface actionable findings, fix before remaining perspectives in same round.
-
-Classify each finding:
-
-- **Actionable** — fix automatically, re-run affected perspectives next round.
-- **Deferred** — needs human judgment; surface in commit summary with context.
-
-**Subsequent rounds** — re-run only perspectives with actionable findings prior round. Loop exits when no actionable findings remain or tier's round cap hit. Oscillating findings (same issue surfaced two rounds) auto-defer.
-
-**Cross-model adversarial pass** (optional, tier-scaled): after Claude loop converges, run single Codex adversarial review against diff as final gate. One-shot, no looping — two-family stylistic thrash = failure mode. Skipped gracefully if Codex unavailable.
-
-**Gate to exit**: no actionable findings remain, verification passes on final state, deferred findings documented for handoff.
-<!-- REVIEW_FIX_LOOP_CANONICAL_END -->
+Run `/hex-review` on the diff, then fix every actionable finding and re-run it. Findings that need human judgment are deferred and go into the commit summary. The loop ends when no actionable finding remains and `task verify` passes on the final state.
 
 ## Phase 6: Commit & Repeat
 
@@ -106,8 +91,8 @@ Commit transformation, start next cycle if more transformations.
 | Scope | Artifact |
 |-------|----------|
 | Single transformation | No artifact — follow phases inline |
-| Multi-step refactor (3+ transformations) | Create `.claude/state/plans/plan_refactor_[topic].md` from `plan.template.md` — list transformations in order |
-| Cross-subsystem refactor | Use `/swarm-plan` — multiple subsystem rules may apply |
+| Multi-step refactor (3+ transformations) | Write a plan with `/hex-plan` into `.agents/plans/` — list transformations in order |
+| Cross-subsystem refactor | Write a plan with `/hex-plan` — multiple subsystem rules may apply |
 
 ## Red Flags — Recognize Rationalizations Before Acting on Them
 

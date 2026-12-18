@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Use when the user says "commit", "/commit", "save progress", or asks to land working changes on a feature branch. Working-phase posture — minimises commit count, can amend rolling Checkpoints, offers a one-time PR prompt. For pre-merge cleanup, use `/finalize`.
+description: Use when the user says "commit", "/commit", "save progress", or asks to land working changes on a feature branch. Working-phase posture — minimises commit count, can amend rolling Checkpoints, offers a one-time PR prompt. For pre-merge cleanup, use `/hex-finalize`.
 user-invocable: true
 disable-model-invocation: true
 argument-hint: "[optional context or --pr | --no-pr | --amend]"
@@ -14,17 +14,17 @@ triggers:
 
 # /commit — Working-Phase Commit Workflow
 
-Commit working tree during active dev on a feature branch. **Working phase** half of the two-phase branch workflow — rebasing-phase cleanup for `main` lives in `/finalize`.
+Commit working tree during active dev on a feature branch. **Working phase** half of the two-phase branch workflow — rebasing-phase cleanup for `main` lives in `/hex-finalize`.
 
 See the `workflow-git` rule for full model: branching rules, two-phase model, Checkpoint convention, land-ready definition. Skill assumes those, implements working-phase posture on top.
 
 ## Working-Phase Posture
 
 - **Minimise commit count.** Bundle freely. Amend rolling Checkpoints.
-- **One concern per commit relaxed.** Honest bundle message (`chore(claude): bundle skill + rule + agent tweaks`) beats fake one-concern narrative. `/finalize` split/reword later.
+- **One concern per commit relaxed.** Honest bundle message (`chore(claude): bundle skill + rule + agent tweaks`) beats fake one-concern narrative. `/hex-finalize` split/reword later.
 - **Don't badger user about splitting.** Feature branches explicitly working-phase by default. Cleanup at finalize time.
 
-For land-ready branch contract, see "Land-Ready Definition" in the `workflow-git` rule. That `/finalize` job, not `/commit`.
+For land-ready branch contract, see "Land-Ready Definition" in the `workflow-git` rule. That `/hex-finalize` job, not `/commit`.
 
 ## Inputs
 
@@ -34,7 +34,7 @@ Optional free-text arg. Treat as intent hint (e.g., `fix ocx install symlink bug
 - `/commit --pr` — force PR-branch prompt even if previously declined
 - `/commit --no-pr` — skip + record PR skip
 
-For rebasing-phase cleanup (squash, reword, split `main..HEAD`), use `/finalize` instead.
+For rebasing-phase cleanup (squash, reword, split `main..HEAD`), use `/hex-finalize` instead.
 
 ## Workflow
 
@@ -68,8 +68,8 @@ Two sub-cases by working tree state:
 
 | Option | Effect |
 |---|---|
-| **Commit on top, leave stranded** (default in working-phase) | Normal commit. Stranded Checkpoint handled by `/finalize` before landing |
-| **Hand off to `/finalize` now** | Stop, tell user run `/finalize` for full rebase plan — safer than rewording one commit in isolation |
+| **Commit on top, leave stranded** (default in working-phase) | Normal commit. Stranded Checkpoint handled by `/hex-finalize` before landing |
+| **Hand off to `/hex-finalize` now** | Stop, tell user run `/hex-finalize` for full rebase plan — safer than rewording one commit in isolation |
 | **Skip for now** | Ignore, continue |
 
 **Case C — no Checkpoint in window**: proceed.
@@ -94,7 +94,7 @@ Follow **Conventional Commits v1.0.0**. See [`commit_reference.md`](./commit_ref
 - Breaking: `!` before colon **and** `BREAKING CHANGE:` footer
 - **Never** `Co-Authored-By`
 
-**Working-phase bundles legitimate.** If staged diff covers multiple concerns, `chore(claude): bundle <what>` style subject with body honestly listing clusters acceptable. Flag at body end that it will split or reword during `/finalize`.
+**Working-phase bundles legitimate.** If staged diff covers multiple concerns, `chore(claude): bundle <what>` style subject with body honestly listing clusters acceptable. Flag at body end that it will split or reword during `/hex-finalize`.
 
 Show drafted message to user for approval before committing.
 
@@ -132,24 +132,13 @@ Otherwise, `AskUserQuestion`:
 - **Never** `--no-verify`, `--no-gpg-sign`, or any hook-skipping flags. If hook fails, fix root cause and create **new** commit (not `--amend` — previous commit stands).
 - **Never push.** Human decides when to push.
 
-### 7. Bump plan Status `Last update`
+### 7. Report
 
-After successful commit, if `.claude/state/current_plan.md` exists and references a plan with a `## Status` block:
-
-- Bump `Last update:` line in the Status block to today's date with the new HEAD sha:
-  `- **Last update:** YYYY-MM-DD (after <sha-short>: <subject>)`
-- Do NOT advance `Active phase:` — phase advancement is the plan author's decision (next phase entry in `/swarm-execute`), not an automatic side-effect of commits.
-- Skip silently when no `current_plan.md`, no plan match, no Status block.
-
-This keeps `/next`'s staleness check (plan-mtime-vs-`Last update`) accurate without surprising the user.
-
-### 8. Report
-
-One or two sentences: commit hash, subject, whether stranded-Checkpoint case handled, whether PR opened, whether Status `Last update` was bumped. Nothing else.
+One or two sentences: commit hash, subject, whether stranded-Checkpoint case handled, whether PR opened. Nothing else.
 
 ## References
 
 - the `workflow-git` rule — shared branch/commit hygiene: branching model, two-phase model, Checkpoint convention, land-ready definition
 - [`commit_reference.md`](./commit_reference.md) — Conventional Commits v1.0.0 cheat sheet
-- `/finalize` skill (`../finalize/SKILL.md`) — rebasing-phase sibling for cleaning `main..HEAD` before landing
+- `/hex-finalize` skill (`../hex-finalize/SKILL.md`) — rebasing-phase sibling for cleaning `main..HEAD` before landing
 - CLAUDE.md — toolchain bootstrap, build & dev commands

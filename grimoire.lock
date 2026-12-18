@@ -3,9 +3,9 @@ agent = []
 [metadata]
 lock_version = 1
 declaration_hash_version = 1
-declaration_hash = "sha256:ad2e66dc44a65b4ea3e9108854b234b268b7479a6a60627bdc11a573a88569a2"
+declaration_hash = "sha256:ab4f85c4a52306fba972efe1f8327189d04456a9b0a3b9da6099697e1f2448ca"
 generated_by = "grim 0.17.2"
-generated_at = "2026-12-17T22:36:58Z"
+generated_at = "2026-12-18T04:21:47Z"
 
 [[skill]]
 name = "code-docs-cleanup"
@@ -30,7 +30,7 @@ pinned = "ghcr.io/ocx-sh/lore/code-docs-reference:0@sha256:2e8564f0cd61424e29210
 [[skill]]
 name = "commit"
 path = "./agent-config/commit"
-hash = "sha256:a2668da5cb1154f6463c4b19fc0fd5f2bc9911770f1e1fa5cf3a780e9ed3c2d5"
+hash = "sha256:9c2337f0d5e2dc5ecfdab4d16ba242158bf0a05f62e46215ae32def9748960f8"
 
 [[skill]]
 name = "docs-instrument"
@@ -107,11 +107,6 @@ name = "typescript-quality-reference"
 pinned = "ghcr.io/ocx-sh/lore/typescript-quality-reference:0@sha256:79f801785b89bf63e22422ab396304e9baf8eb9e20bdda59adf9d0d440d65242"
 
 [[rule]]
-name = "architecture"
-path = "./agent-config/architecture.md"
-hash = "sha256:14e92554207961315dd8e8d579b81c7dd781154d4f95537f98df392696adad70"
-
-[[rule]]
 name = "code-docs"
 pinned = "ghcr.io/ocx-sh/lore/code-docs:latest@sha256:8ff5b00d106dfc077892d78a43beeb4c82438aedd4af4f2834368083c1454f13"
 
@@ -155,6 +150,11 @@ name = "ocx-sdk-reference"
 id = "./ocx-sdk-reference:0"
 
 [[rule]]
+name = "python-library"
+path = "./agentic/rules/python-library.md"
+hash = "sha256:d3dca4ed74930a71c577a35db70f562632fb3711d8417856d424647c5c699084"
+
+[[rule]]
 name = "python-packaging"
 pinned = "ghcr.io/ocx-sh/lore/python-packaging:latest@sha256:5991892aa879f4f52d02fad15d25847d4946ba11e10d0cdb23af15447221c66c"
 bundle = "ghcr.io/ocx-sh/lore/python-essentials"
@@ -179,12 +179,7 @@ id = "./python-quality-reference:0"
 [[rule]]
 name = "quality-core"
 path = "./agent-config/quality-core.md"
-hash = "sha256:8bfbf0a5108b90731d95f3180e425184dfc4534b43df3648d588bc307586fddb"
-
-[[rule]]
-name = "quality-python"
-path = "./agent-config/quality-python.md"
-hash = "sha256:d87e847c40ad07f501e6654a43663a479620f23cb03534aa06f5e4924e01f09b"
+hash = "sha256:1be6769f6faab6eb26f3733487537d05d925becc060608ac301feaa437fa06eb"
 
 [[rule]]
 name = "quality-security"
@@ -192,19 +187,14 @@ path = "./agent-config/quality-security.md"
 hash = "sha256:471124076725d348aebe76d8bc9f1008d012e6f67b936c787f1fe44f02441b5c"
 
 [[rule]]
-name = "quality-tests"
-path = "./agent-config/quality-tests.md"
-hash = "sha256:f5b4c676cf1f0d7980bb48ca23296128a8ef4517dae3b8c7dc470bfe795d1ae8"
-
-[[rule]]
 name = "subsystem-ci"
 path = "./agent-config/subsystem-ci.md"
-hash = "sha256:74b615f59fb4174dc282310661500e32306aa5d8ccaa764c899badea0e78b95c"
+hash = "sha256:7d0ca9b71ec8a2215670ef8746435595a432b502492b825eb16889e6b98d1482"
 
 [[rule]]
 name = "subsystem-taskfiles"
 path = "./agent-config/subsystem-taskfiles.md"
-hash = "sha256:56140909391a7c73984f8bb5de96479f83052e0427d0d9b010c02b12b2f1be64"
+hash = "sha256:0c654a345756b4ea719749d840a13b4974a73c1bff71cc7a284250674681162b"
 
 [[rule]]
 name = "typescript-packaging"
@@ -226,27 +216,27 @@ id = "./typescript-quality-reference:0"
 [[rule]]
 name = "workflow-bugfix"
 path = "./agent-config/workflow-bugfix.md"
-hash = "sha256:bf3c61c29d9e635f70110a4f737e86cf4cb520dca662348ea152dc36b16af9bd"
+hash = "sha256:90f7f288e4aae1101a1c6b306353356280f138bb9e980550ea539be747ba6495"
 
 [[rule]]
 name = "workflow-feature"
 path = "./agent-config/workflow-feature.md"
-hash = "sha256:07f5e091880791396e4c84573d853b9ea421650db12d9b55d70e0710fa5cb38b"
+hash = "sha256:f2974d96620b9b985ffc8e5c0b5ecda577a472facc4eb3f47fafda15a89a2557"
 
 [[rule]]
 name = "workflow-git"
 path = "./agent-config/workflow-git.md"
-hash = "sha256:60e51b04c8785dfba6e8ef6b94c203e548abe2a0696786964f46cf21866812e7"
+hash = "sha256:65fc7bc6d5a274d346f9195eb4a582f7cc209dc777fe2fc7d2d8c012b5fe2f62"
 
 [[rule]]
 name = "workflow-intent"
 path = "./agent-config/workflow-intent.md"
-hash = "sha256:ff0c58fb4068c337bf6d418f9c53159552c50efbbe6e81a18a0dc728f0d3c1ce"
+hash = "sha256:1e6730c056d8b48cf95582c43e44a0dd8e531b3e1446dc291a9f9ea045ef302b"
 
 [[rule]]
 name = "workflow-refactor"
 path = "./agent-config/workflow-refactor.md"
-hash = "sha256:7d4fae6a61a935de924e5b6766d2b1a2dce7854a4fe5404f5877ecf56b3b1ba9"
+hash = "sha256:c4ca64a713cd351bc03fb2482cc119688acf808bc0b2240c22b6d97abaa8a7d0"
 
 [[bundle]]
 name = "code-docs-essentials"
