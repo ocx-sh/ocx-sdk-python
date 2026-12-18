@@ -1,4 +1,4 @@
-# The project's own docs site is excluded from remote checks: `deploy.yml`
+# The project's own docs site is excluded from remote checks: `deploy-site.yml`
 # redeploys it on every push to main, so a deep link a docs PR just added
 # 404s here until that PR lands. That is a deployment-timing gap, not a broken
 # link. `task docs:build` (`ocx-site check` on the built site) validates every

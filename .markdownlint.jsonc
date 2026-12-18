@@ -1,0 +1,13 @@
+// Project overrides on top of the shared docs-quality config, which stays untouched.
+// The shared file is owned by grimoire (`.claude/skills/docs-quality-reference/checks/markdownlint.jsonc`).
+{
+  "extends": ".claude/skills/docs-quality-reference/checks/markdownlint.jsonc",
+
+  // CHANGELOG.md follows Keep a Changelog, which repeats the category headings
+  // (Added, Changed, Fixed) under every version. Duplicates stay an error among siblings.
+  "MD024": { "siblings_only": true },
+
+  // Prose lines still wrap at 80. A captured output fence holds what the
+  // example printed, and a table row cannot wrap, so neither is measured.
+  "MD013": { "code_blocks": false, "tables": false }
+}
