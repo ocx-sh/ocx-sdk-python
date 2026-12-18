@@ -2,12 +2,14 @@
 
 ## Status
 
-- State:   plan-approved
+- State:   done
+- Feature-branch: hex/sdk-family-rebuild
 - Tier:    high
 - Tier-grammar: 5
 - Updated: 2026-12-18
-- Next:    /hex-execute .agents/plans/plan_python_sdk_rebuild.md
+- Next:    the owner merges https://github.com/ocx-sh/ocx-sdk-python/pull/42
 - Approved: owner goal text of 2026-12-18, which approves every gate of this mode in advance
+- Finalize: 2026-12-18, release gate `task verify` green on the tree the series is recomposed from; the ledger is in the pull request
 
 ---
 
@@ -61,7 +63,7 @@ Discover ran four read-only workers this session. Facts they added beyond the re
 - The contract goldens the additive proof needs live at `../ocx/crates/ocx_schema/tests/golden/{reports,errors,cli}.json`.
 - `to_slug` tests upstream pin two pairs only: `hello world` to `hello_world` and `foo-bar.baz` to `foo_bar_baz`.
 - `https://setup.ocx.sh/dist.json` carries `x86_64-unknown-linux-gnu` rows, so the Rust target table ports unchanged.
-- `ModifierKind` has four wire values: `path`, `constant`, `list`, `default`. The deleted `_envmodel.py` lacks `default`.
+- `ModifierKind` (a declaration kind in package metadata) has four values: `path`, `constant`, `list`, `default`. The env rows `ocx --format json env` emits carry only three kinds: `path`, `constant`, `list`. `value_kind` in `../ocx/crates/ocx_package/src/metadata/env/apply.rs` (lines 205 to 211) maps `Constant | Default` to the row kind `Constant`.
 - The Rust gate scripts run under `python -m unittest`, so they need no package environment.
 - `plan lint` rejects any file shared by two pipelines, even along a dependency edge.
 
@@ -98,7 +100,7 @@ sequenceDiagram
 | Provision internals live in a private package `src/ocx_sdk/_provision/` (stdlib only). `bootstrap.py` holds `discover`, `ensure`, `Found`, `Source`, `TESTED_OCX` and re-exports `Options`, `Channel` and the error tree. | The internals need no generated name, so they start before the generator exists. Rust splits the same code into eight submodules. Hand-layer internals are two-way (ADR line 919). |
 | Hand modules take root-level generated names from `ocx_sdk._generated` and module names from the facades `ocx_sdk.types`, `ocx_sdk.env`, `ocx_sdk.contract`. | Importing `Ocx` from the root while the root imports the hand modules is an import cycle. `_generated/__init__.py` is the generated public surface, so no private generated module is touched. |
 | `bootstrap` error mapping for Rust variants without an ADR slot: no release row and an unsupported platform raise `ManifestError`; an unsupported archive format and a size cap raise `ArchiveError`; a proxy fault raises `DownloadError`. | The ADR tree (lines 438 to 442) stays exactly as written. Each message names the row, platform, cap or variable. |
-| `envmodel.compose` raises `ComposeError` naming the key and the kind for an unknown `ModifierKind`. | A silently wrong child environment is worse than a refusal. The open enum still decodes. |
+| `envmodel.compose` handles the three row kinds the wire carries (`path`, `constant`, `list`), holds no `default` branch, and raises `ComposeError` naming the key and the kind for any other kind. | A silently wrong child environment is worse than a refusal. The open enum still decodes. `default` is a declaration kind only (Notes, P10 decision). |
 | S10 runs as this plan's integration section, not as a pipeline. | It depends on S9 of another plan and rewrites records that the generation pipeline owns. Its edits come from `task sdkgen:repin` and `ocx lock`, which regenerate records. |
 
 ## Component Contracts
@@ -123,7 +125,7 @@ Every contract cites the ADR lines it restates. Test names in code must never ca
 - **C-016** Root: `ocx_sdk.__all__` is `["__version__", "bootstrap", "contract", "env", "envmodel", "retry", "session", "types"]` plus `_generated.__all__`; generated root names are disjoint from hand module names; each public object has one public path. The test walks the `__all__` of `ocx_sdk` and of every public submodule. It counts the (module, name) pairs per object identity; `__version__` comes from `importlib.metadata`; `import ocx_sdk` works from the built wheel alone. (ADR 448 to 460)
 - **C-017** Session: `Session()`, `var(EnvName, str)`, `secret(EnvName, str)`, `apply(Ocx) -> Ocx` calling `with_env` or `with_secret_env` once per pair in insertion order, last write wins, values unparsed; `repr` prints `<redacted>` for `secret()` values and for `env.is_secret` names. `registry_slug(s)` replaces each non-ASCII-alphanumeric character with `_`, one for one. (ADR 391 to 399, 521 to 526, 533)
 - **C-018** Retry: `TEMP_FAIL = 75`; `RetryPolicy` defaults `attempts=3`, `initial_delay=1.0`, `max_delay=30.0`, `jitter=True`, `mutating=False`, `cancel=None`, `sleep=None`; `is_retryable` true only for a `CommandError` with `retryable` and an `ExitedError` with status 75; `should_retry` adds the command class test (passthrough never, mutating only when opted in, unknown or empty never); `run` calls at most `max(attempts, 1)` times, returns the first value, re-raises the last error unchanged; `delay(n)` is uniform in `[0, min(max_delay, initial_delay * 2 ** (n - 1))]` with jitter, the bound without, no `OverflowError` for any `n`; a fired cancel during a wait raises `CallCancelledError` within 50 ms. (ADR 400 to 414, 497 to 503)
-- **C-019** `envmodel.compose(entries, base) -> dict[str, str]`: applies rows in order; `path` prepends with `os.pathsep` and moves an equal segment to the front; `list` appends with the row's separator and moves an equal item to the back; `constant` replaces; `default` sets only an absent key; an unknown kind, a separator conflict for one key, an empty separator or one holding `=`, `\n`, `\r` raise `ComposeError` naming the key. The result equals `ocx exec -- env` for every captured case. (ADR 443 to 445, 532)
+- **C-019** `envmodel.compose(entries, base) -> dict[str, str]`: applies rows in order; `path` prepends with `os.pathsep` and moves an equal segment to the front; `list` appends with the row's separator and moves an equal item to the back; `constant` replaces; no `default` branch, because the wire carries no `default` row kind (SDK-WRAP-01); any other kind, a separator conflict for one key, an empty separator or one holding `=`, `\n`, `\r` raise `ComposeError` naming the key. The result equals `ocx exec -- env` for every captured case, the `declares_default` cases included. (ADR 443 to 445, 532)
 - **C-020** Provision options: `Options` fields of ADR lines 420 to 429; a value resolves as explicit field, then `OCX_INSTALL_*` read from the snapshot (last entry, empty means unset), then default; `force` is truthy for exactly `1`, `true`, `yes`, `TRUE`, `YES`, `True`, `Yes`; `environment=None` snapshots `os.environ` once per call; the ignored `www-setup` knobs change nothing. (ADR 518, Rust C-015)
 - **C-021** Manifest and download: `dist.json` schema 1, row fields `version`, `tag`, `target`, `filename`, `sha256`, `url`; selectors exact version, `latest`, `latest-next`; host target then its `-msvc` form for `-gnullvm`; mirror rewrites to `<mirror>/<tag>/<filename>`; a dist URL ending in `<64 hex>.json` must hash to that name; https only including redirects; URL credentials refused and never echoed; explicit CA bundle; proxy from the snapshot only (`https_proxy`, `HTTPS_PROXY`, `all_proxy`, `ALL_PROXY`, `NO_PROXY` suffixes, `*`), socks refused naming the variable, `HTTP_PROXY` never read; timeout on every request; three attempts waiting 1 s then 2 s on transport errors, 408, 429, 5xx; manifest cap 1 MiB, archive cap 256 MiB. (ADR 512 to 514, Rust C-019, C-040)
 - **C-022** Archive: `.tar.gz` member `ocx`, `.zip` member `ocx.exe`; exactly one regular matching member or `ArchiveError`; read with a 512 MiB cap; `extractall` never called; mode 0755 on POSIX. (ADR 513, Rust C-020)
@@ -223,20 +225,20 @@ Step P1.1 writes it.
 
 | Pipeline | Scope | Expected Files | Wave | Depends on | Marks | Status |
 |----------|-------|----------------|------|------------|-------|--------|
-| P1 | Generator gate scripts. Covers C-003, C-004, C-005, C-006, S-006, S-007 | `scripts/sdkgen_check.py`, `scripts/corpus_check.py`, `scripts/version_records.py`, `scripts/binding_plan.py`, `scripts/run_bindings.py`, `scripts/tests/test_sdkgen_check.py`, `scripts/tests/test_corpus_check.py`, `scripts/tests/test_version_records.py`, `scripts/tests/test_binding_plan.py`, `scripts/tests/test_run_bindings.py` | 1 | none | review | pending |
-| P2 | Family and API gate scripts. Covers C-007, C-008, C-009 | `scripts/family_check.py`, `scripts/api_check.py`, `scripts/additive_contract.py`, `scripts/tests/test_family_check.py`, `scripts/tests/test_api_check.py`, `scripts/tests/test_additive_contract.py` | 1 | none | review | pending |
-| P3 | Task graph. Covers C-010, S-007 | `taskfile.yml`, `taskfiles/sdkgen.taskfile.yml`, `taskfiles/test.taskfile.yml`, `taskfiles/family.taskfile.yml`, `taskfiles/scripts.taskfile.yml`, `scripts/tests/test_taskfile.py` | 1 | none | review | pending |
-| P4 | Carve-out and parity fixtures. Covers C-031, C-032, C-026 | `tests/fixtures/slug/*`, `tests/fixtures/envmodel/*`, `tests/fixtures/www-setup-knobs.toml`, `tests/fixtures/www-setup-knobs.PROVENANCE`, `scripts/capture_env_cases.py` | 1 | none | review | pending |
-| P5 | Provision internals, stdlib only. Covers C-020, C-021, C-022, C-023, S-003 | `src/ocx_sdk/_provision/*`, `tests/bootstrap/conftest.py`, `tests/bootstrap/test_options.py`, `tests/bootstrap/test_manifest.py`, `tests/bootstrap/test_http.py`, `tests/bootstrap/test_archive.py`, `tests/bootstrap/test_cache.py` | 1 | none | hard, review | pending |
-| P6 | Generated layer, its record and vendored inputs, facades. Covers C-001, C-011, C-012, C-015, S-006 | `pyproject.toml`, `src/ocx_sdk/_generated/*`, `src/ocx_sdk/types.py`, `src/ocx_sdk/env.py`, `src/ocx_sdk/contract.py`, `tests/conformance/PROVENANCE`, `tests/conformance/README.md`, `tests/conformance/spawn/*`, `tests/conformance/captured_*/*`, `tests/conformance/synthetic_*/*`, `tests/fixtures/contract/*` | 2 | P1 | review | pending |
-| P7 | Conformance tier. Covers C-013, C-014 | `tests/conformance/conftest.py`, `tests/conformance/test_provenance.py`, `tests/conformance/test_decode.py`, `tests/conformance/test_spawn.py` | 3 | P6 | review | pending |
-| P8 | Session and the slug carve-out. Covers C-017, S-004 | `src/ocx_sdk/session.py`, `tests/unit/test_session.py`, `tests/unit/test_registry_slug.py` | 3 | P6, P4 | review | pending |
-| P9 | Retry. Covers C-018, S-005 | `src/ocx_sdk/retry.py`, `tests/unit/test_retry.py` | 3 | P6 | review | pending |
-| P10 | Env merge carve-out. Covers C-019, S-008 | `src/ocx_sdk/envmodel.py`, `tests/unit/test_envmodel.py` | 3 | P6, P4 | review | pending |
-| P11 | Public bootstrap. Covers C-024, C-026, S-003 | `src/ocx_sdk/bootstrap.py`, `tests/bootstrap/test_discover.py`, `tests/bootstrap/test_ensure.py`, `tests/bootstrap/test_found.py`, `tests/bootstrap/test_parity.py` | 3 | P5, P6, P4 | hard, review | pending |
-| P12 | Root surface, two surfaces, wheel, typing negatives, first griffe run. Covers C-016, C-025, C-028, C-008, C-009, S-001 | `src/ocx_sdk/__init__.py`, `tests/unit/test_root.py`, `tests/unit/test_surfaces.py`, `tests/unit/test_wheel.py`, `tests/typing/negatives.py` | 4 | P8, P9, P10, P11, P2, P3 | review | pending |
-| P13 | Integration tier per binding. Covers C-027, S-001, S-002 | `tests/integration/conftest.py`, `tests/integration/test_accept.py`, `tests/integration/test_refuse.py`, `tests/integration/test_roundtrip.py` | 5 | P12, P1, P3 | review | pending |
-| P14 | Agent configuration. Covers C-029 | `agentic/rules/python-library.md`, `grimoire.toml`, `grimoire.lock`, `agent-config/*`, `agent-config/commit/*`, `.claude/rules/*`, `.claude/artifacts/*`, `.opencode/*`, `AGENTS.md`, `.agents/memory/hex.md` | 6 | P13, P2, P7 | review | pending |
+| P1 | Generator gate scripts. Covers C-003, C-004, C-005, C-006, S-006, S-007 | `scripts/sdkgen_check.py`, `scripts/corpus_check.py`, `scripts/version_records.py`, `scripts/binding_plan.py`, `scripts/run_bindings.py`, `scripts/tests/test_sdkgen_check.py`, `scripts/tests/test_corpus_check.py`, `scripts/tests/test_version_records.py`, `scripts/tests/test_binding_plan.py`, `scripts/tests/test_run_bindings.py` | 1 | none | review | merged |
+| P2 | Family and API gate scripts. Covers C-007, C-008, C-009 | `scripts/family_check.py`, `scripts/api_check.py`, `scripts/additive_contract.py`, `scripts/tests/test_family_check.py`, `scripts/tests/test_api_check.py`, `scripts/tests/test_additive_contract.py` | 1 | none | review | merged |
+| P3 | Task graph. Covers C-010, S-007 | `taskfile.yml`, `taskfiles/sdkgen.taskfile.yml`, `taskfiles/test.taskfile.yml`, `taskfiles/family.taskfile.yml`, `taskfiles/scripts.taskfile.yml`, `scripts/tests/test_taskfile.py` | 1 | none | review | merged |
+| P4 | Carve-out and parity fixtures. Covers C-031, C-032, C-026 | `tests/fixtures/slug/*`, `tests/fixtures/envmodel/*`, `tests/fixtures/www-setup-knobs.toml`, `tests/fixtures/www-setup-knobs.PROVENANCE`, `scripts/capture_env_cases.py` | 1 | none | review | merged |
+| P5 | Provision internals, stdlib only. Covers C-020, C-021, C-022, C-023, S-003 | `src/ocx_sdk/_provision/*`, `tests/bootstrap/conftest.py`, `tests/bootstrap/test_options.py`, `tests/bootstrap/test_manifest.py`, `tests/bootstrap/test_http.py`, `tests/bootstrap/test_archive.py`, `tests/bootstrap/test_cache.py` | 1 | none | hard, review | merged |
+| P6 | Generated layer, its record and vendored inputs, facades. Covers C-001, C-011, C-012, C-015, S-006 | `pyproject.toml`, `src/ocx_sdk/_generated/*`, `src/ocx_sdk/types.py`, `src/ocx_sdk/env.py`, `src/ocx_sdk/contract.py`, `tests/conformance/PROVENANCE`, `tests/conformance/README.md`, `tests/conformance/spawn/*`, `tests/conformance/captured_*/*`, `tests/conformance/synthetic_*/*`, `tests/fixtures/contract/*` | 2 | P1 | review | merged |
+| P7 | Conformance tier. Covers C-013, C-014 | `tests/conformance/conftest.py`, `tests/conformance/_corpus.py`, `tests/conformance/test_provenance.py`, `tests/conformance/test_decode.py`, `tests/conformance/test_spawn.py` | 3 | P6 | review | merged |
+| P8 | Session and the slug carve-out. Covers C-017, S-004 | `src/ocx_sdk/session.py`, `tests/unit/test_session.py`, `tests/unit/test_registry_slug.py` | 3 | P6, P4 | review | merged |
+| P9 | Retry. Covers C-018, S-005 | `src/ocx_sdk/retry.py`, `tests/unit/test_retry.py` | 3 | P6 | review | merged |
+| P10 | Env merge carve-out. Covers C-019, S-008 | `src/ocx_sdk/envmodel.py`, `tests/unit/test_envmodel.py` | 3 | P6, P4 | review | merged |
+| P11 | Public bootstrap. Covers C-024, C-026, S-003 | `src/ocx_sdk/bootstrap.py`, `tests/bootstrap/test_discover.py`, `tests/bootstrap/test_ensure.py`, `tests/bootstrap/test_found.py`, `tests/bootstrap/test_parity.py`, `tests/bootstrap/_fakes.py` | 3 | P5, P6, P4 | hard, review | merged |
+| P12 | Root surface, two surfaces, wheel, typing negatives, first griffe run. Covers C-016, C-025, C-028, C-008, C-009, S-001 | `src/ocx_sdk/__init__.py`, `tests/unit/test_root.py`, `tests/unit/test_surfaces.py`, `tests/unit/test_wheel.py`, `tests/typing/negatives.py` | 4 | P8, P9, P10, P11, P2, P3 | review | merged |
+| P13 | Integration tier per binding. Covers C-027, S-001, S-002 | `tests/integration/conftest.py`, `tests/integration/test_accept.py`, `tests/integration/test_refuse.py`, `tests/integration/test_roundtrip.py` | 5 | P12, P1, P3 | review | merged |
+| P14 | Agent configuration. Covers C-029 | `agentic/rules/python-library.md`, `grimoire.toml`, `grimoire.lock`, `agent-config/*`, `agent-config/commit/*`, `.claude/rules/*`, `.claude/artifacts/*`, `.opencode/*`, `AGENTS.md`, `.agents/memory/hex.md` | 6 | P13, P2, P7 | review | merged |
 
 ```mermaid
 graph TD
@@ -464,7 +466,7 @@ Port from `../ocx-sdk-rust/scripts/` by job. Swap the `Cargo.toml` reader for `p
   - Files: `tests/fixtures/envmodel/cases.json`, `tests/fixtures/envmodel/PROVENANCE`.
   - Covers: C-031.
   - Needs: docker and the `ocx` binding of CW.3.
-  - Test first: `python3 -c "import json;c=json.load(open('tests/fixtures/envmodel/cases.json'));assert {r['kind'] for x in c['cases'] for r in x['rows']}>={'path','constant','list','default'}"` fails today.
+  - Test first: `python3 -c "import json;c=json.load(open('tests/fixtures/envmodel/cases.json'));assert {r['kind'] for x in c['cases'] for r in x['rows']}=={'path','constant','list'} and any(x.get('declares_default') for x in c['cases'])"` fails today.
   - Do: run `ocx exec -- python3 scripts/capture_env_cases.py`; PROVENANCE names the binding ref, the script and the sha256 of `cases.json`.
   - Verify: the assertion exits 0; a second capture run leaves `git diff --stat tests/fixtures/envmodel` empty.
   - ADR: 532.
@@ -612,8 +614,8 @@ Needs S2 of `.agents/plans/plan_sdkgen_python_backend.md` committed in its `../o
 - [ ] **Step P10.1: `compose`**
   - Files: `src/ocx_sdk/envmodel.py`, `tests/unit/test_envmodel.py`.
   - Covers: C-019, S-008.
-  - Test first: `test_every_captured_case_matches_ocx_exec` over `tests/fixtures/envmodel/cases.json` (rows decoded through the generated `EnvEntry`), plus `test_unknown_kind_raises_compose_error`, `test_separator_conflict_raises_compose_error`, `test_invalid_separator_raises_compose_error`, `test_default_sets_only_an_absent_key`.
-  - Do: port the algorithm of `git show 8d773cd:src/ocx_sdk/_envmodel.py` (lines 141 to 264) onto `EnvEntry` rows and add `default`.
+  - Test first: `test_every_captured_case_matches_ocx_exec` over `tests/fixtures/envmodel/cases.json` (rows decoded through the generated `EnvEntry`), plus `test_unknown_kind_raises_compose_error`, `test_separator_conflict_raises_compose_error`, `test_invalid_separator_raises_compose_error`. A `declares_default` case that does not equal the captured output stays an expected failure naming the case and is reported upstream.
+  - Do: port the algorithm of `git show 8d773cd:src/ocx_sdk/_envmodel.py` (lines 141 to 264) onto `EnvEntry` rows; no `default` branch.
   - Verify: `ocx exec -- uv run pytest tests/unit/test_envmodel.py -q` passes; `envmodel.py` coverage is 100 percent.
   - ADR: 443 to 445, 532.
 
@@ -807,3 +809,353 @@ None. The ADR answers every design question, and the five two-way choices above 
 - `ci:docs` stays red from CW.1 until S9 lands, because the site's reference groups name deleted symbols. ADR S7 accepts "green except docs".
 - Plan review, one round, `reviewer` focus spec: 3 Block, 18 Warn, 4 Suggest. All Block and Warn findings are fixed in this file. The three Block fixes were re-checked inline: P12 depends on P2 and P3, P2.3 carries its own generator call, and script tests build temporary trees.
 - Gate approval: the owner's goal text of 2026-12-18 approves this mode's gates and the recommended options. No question was put to the owner.
+
+### Execution run 1 (2026-12-18): contract wave and wave 1
+
+Scope of the run: the contract wave and P1 to P5, each merged onto `hex/sdk-family-rebuild` after a review and fix loop of two rounds. The run stopped before P6 because the generator backend does not exist yet. State stays `executing`; `hex next` resumes at P6.
+
+Resume: `SDKGEN_SOURCE=/home/mherwig/dev/ocx-sh/ocx/.agents/worktrees/sdkgen-python /hex-execute .agents/plans/plan_python_sdk_rebuild.md`, once S2 of the generator plan is committed in that worktree.
+
+Open findings after round 2, carried to the next run:
+
+- P10 decision (main session, 2026-12-18, from the code of `ocx` 0.7.0, binding): `default` is not a wire kind of env rows. `value_kind` in `../ocx/crates/ocx_package/src/metadata/env/apply.rs` lines 205 to 211 maps the declaration kinds `Constant | Default` to the row kind `Constant`, and the apply step at line 51 of that file sets both the same way; `default` exists only as a declaration kind in package metadata. C-019 therefore reads: `envmodel.compose` handles the row kinds the wire carries (`path`, `constant`, `list`), holds no `default` branch (SDK-WRAP-01), and raises `ComposeError` on any other kind; the result equals `ocx exec -- env` for every captured case, the `declares_default` cases included. The P4.4 assertion requires the three row kinds plus at least one `declares_default` case. A `declares_default` case that does not match stays an expected failure naming the case and is reported as an upstream finding.
+- `Options.force` is `bool = False` as the ADR writes it, so an explicit `False` cannot override a truthy `OCX_INSTALL_FORCE` (Rust uses an option).
+- `scripts/run_bindings.py` still ends in a traceback on a binding tag with no `X.Y.Z` core, through `binding_plan.plan()`.
+- `scripts/additive_contract.py` treats the negative control as red only when griffe names `target` and `added as required`. Confirm against the first real generator run (P12.3, I.3).
+- `scripts/family_check.py` does not track `import os.path as p` or a rebound `o = os` (Suggest).
+- `src/ocx_sdk/_provision/http.py`: the default TLS context lets OpenSSL read `SSL_CERT_FILE` and `SSL_CERT_DIR` from the process environment; a comment names it.
+- `src/ocx_sdk/_provision/archive.py` overrides the private `TarInfo._proc_member` to cap tar metadata headers (checked on Python 3.12, 3.13, 3.14). A rename in a later Python drops the cap silently; `test_a_tar_header_past_the_metadata_cap_is_refused_before_it_is_read` is the only guard.
+- `test:binary` has no behavioural test (Suggest). `test:unit` does not run `tests/docs`; S9 owns it.
+- The contract-wave merge commit `7461bc8` has the subject `merge: ...`, which the commit-msg regex refuses; `/hex-finalize` tidies the series.
+
+Deviations from the plan in run 1:
+
+- P5 ran as three sequential agents in one worktree (P5.1 and P5.2, P5.3 and P5.4, P5.5 and P5.6), because one agent context does not hold six steps.
+- `scripts/api_check.py` runs griffe as `sys.executable -m griffe`, not `uv run griffe`, so it behaves the same as the additive proof, which runs in a throwaway repository.
+- Integration fix `b4f8ec4`: every task resolves `uv` from `PATH`, else through `ocx exec -g lint -- uv`. `ocx exec -g test` refuses the group, because `[group.test.tools]` binds two `ocx.sh/ocx/cli` versions (C-002).
+- `manifest.read_capped` was removed; the download caps inside its chunk loop and the archive reader carries its own caps.
+- Not ported from the Rust cache: the Windows in-place replace under `force`, the `.trash-*` sweep, the ETXTBSY retry (it belongs in the spawning validate callback), and the owner probe file (`os.geteuid` serves).
+- Proxies: only `http://` proxy URLs are accepted; socks and `https://` proxies are refused naming the variable.
+
+### Execution run 2 (2026-12-18): P6 to P14
+
+Scope: P6 to P14, each merged onto `hex/sdk-family-rebuild` after a review and fix loop of at most two rounds. The run stopped before I.1 to I.5, which wait on the docs plan and on the generator merge in `ocx`. State stays `executing`.
+
+Generator provenance:
+
+- P6 generated from `ocx` `4d2db91c30d9246c9b879deb27e8c6677ee81d15` (worktree `sdkgen-python--backend`).
+- The closing regeneration `f155bee` moved the record to `35343740d09c538f6c74659a25cfe201b608e0a4` (worktree `sdkgen-python`). It changed `runtime.py`, `spawn.py` and `wire.py`; the vendored corpus is byte-identical at both commits. `sdkgen_check.py check` against the later `8c3b31e52` reports no difference.
+- Neither commit is on `ocx` `main` yet; I.1 repins.
+- Import time of `ocx_sdk._generated.types`, cumulative, at the first generation: 218071 us.
+
+Gates on `e80edbe` (`SDKGEN_SOURCE` set, `REGISTRY_PORT=5123`): `format:check`, `lint`, `scripts:test`, `scripts:records`, `family:check`, `api:check` (SKIPPED, no tag), `sdkgen:digest-check`, `sdkgen:check`, `sdkgen:corpus-check`, `sdkgen:additive-proof`, `test:unit` (145 passed, 2 xfailed), `test:conformance` (59 passed), `test:bootstrap` (360 passed), `test:integration` (accept 11 passed, refuse 8 passed), `cov:report` (100 percent, 1337 statements, 328 branches), `lock:check`, `secrets` exit 0. Red, owned by the docs plan: `types` (`tests/docs/test_examples.py:66` possibly unbound `done`), `baseline:check` (`cliff.toml` differs from conventions v0.3.8).
+
+Findings for the generator track (upstream):
+
+- `crates/ocx_sdkgen/src/python.rs:165` puts `JsonValue`, `StrPath`, `Unknown` and `UnknownVariant` in the root export list. ADR lines 281 to 282 place `Unknown`, `UnknownVariant` and `JsonValue` in `types` only, so two classes get two public paths. `tests/unit/test_root.py::test_each_public_class_or_function_has_one_public_path` is a strict expected failure naming this; any other collision fails it outright.
+- `ocx env` reports a `default` declaration as a `constant` row, so `default-set` (base value kept by `ocx exec`, row says replace) cannot be composed from the rows. `tests/unit/test_envmodel.py` keeps that case as a strict expected failure.
+
+Open findings after round 2:
+
+- `src/ocx_sdk/bootstrap.py:203`: `_Stamp.of(installed)` is taken after `cache.install` returns, not inside the install step as Rust does (`cache.rs:353`). A swap in that window reads as ours. The fix needs `Installed` to carry the stamp from `src/ocx_sdk/_provision/cache.py`.
+- `src/ocx_sdk/bootstrap.py`: the cache sweep runs at the start of a download, not before discovery as Rust does (`ensure.rs:50-52`), so a call that finds a binary never touches the cache root. Deliberate; the ADR is silent on sweep timing.
+- `tests/unit/test_surfaces.py`: the bootstrap half compares behaviour over a quiet and a noisy snapshot, since `Options.resolve` copies the whole mapping; it was not shown red against a planted read.
+- `scripts/` is outside the `ruff` gate (`lint` and `format:check` cover `src tests`); `ruff check scripts` reports 436 findings (PY-CORE-06).
+- `envmodel` on Windows: two base keys that fold to one name keep upstream iteration order unexamined.
+- Run 1 findings closed here: the ETXTBSY retry lives in the handshake validation callback; the four Rust tests for concurrent forcing installers are ported with the three-round loop. Still recorded with reason: the Windows in-place replace and `.trash-*` sweep (the ADR's install rule is one rename beside the old entry), the owner probe (`os.geteuid` serves), `https://` and socks proxies refused (C-021 names the refusal), `Options.force` as `bool` (the ADR's shape).
+
+Deviations from the plan in run 2:
+
+- `pyproject.toml` gained `venvPath`/`venv` for `pyright` (`63134c6`): under `ocx exec`, pyright resolved the `ocx`-provided interpreter and reported `pytest` unresolved in every test file.
+- P7 adds `tests/conformance/_corpus.py`; P11 adds `tests/bootstrap/_fakes.py`. Both are in the table.
+- The provenance test checks `commit:` as the corpus source, not equal to the generator record; `corpus_check.py` leaves the harness files of `tests/conformance/` out of the vendored set (`581f32f`, `a9b84fd`).
+- `sdkgen:additive-proof` and `api:check` run through `uv run` (`5a3623f`); the bare interpreter has no `griffe`.
+- P11 ran as two agents in one worktree (P11.1, then P11.2 and P11.3); the second could not use the brief, since the worktree already held a commit.
+- P14.3 left `.agents/memory/hex.md` untouched by the owner's instruction for this run.
+- The P13 refusal test asserts the contract version the error names, because the refused binary's message names contract versions, not a core version.
+
+## Closing report material
+
+Input for the final report of the rebuild (ADR "Closing acts"). Facts are read from the branch `hex/sdk-family-rebuild` at the commit that adds this section. The second `ocx-sh/grimoire-lore` issue (the docs check scripts) and the conventions `cliff.toml` note are in `.agents/plans/plan_docs_rework.md` under its Notes; they are not copied here.
+
+Contents: [Issue for ocx-sh/grimoire-lore](#issue-for-ocx-shgrimoire-lore) · [Dependabot conflict list](#dependabot-conflict-list) · [Existing files as applied](#existing-files-as-applied) · [Open findings carried](#open-findings-carried)
+
+### Issue for ocx-sh/grimoire-lore
+
+Title: `ocx-sdk-essentials: the Python SDK now has a generator backend; update SDK-GEN-01, languages.md and gates.md`
+
+Body, paste unchanged:
+
+`````markdown
+`ocx-sdkgen --lang python` is merged (ocx-sh/ocx pull request 866, main commits 04566707a and 2cd61caab). `ocx-sh/ocx-sdk-python` generates its wire and process layer from it, and gates all eleven clauses of the family contract. The `ocx-sdk-essentials` bundle still calls the Python SDK hand-written, exempt and ungated. Three files need new text. Each current passage is quoted by its first and last words, with the line in the copy installed in `ocx-sdk-python`.
+
+Facts behind the text, all from `ocx-sdk-python`:
+
+- Record: `pyproject.toml` `[tool.ocx-sdk]` holds `sdkgen` (an OCI tag plus digest), `generated-sha256`, `minimum-ocx` and `tested-ocx`.
+- Generated tree: `src/ocx_sdk/_generated/`, committed. `task sdkgen:check` regenerates it into an empty directory and reports every missing, extra or differing file.
+- Deviation rule: `agentic/rules/python-library.md`.
+- Standard library only. `[project] dependencies` is empty.
+- Blocking API only. Async callers use `asyncio.to_thread` and `CancelToken`.
+
+## 1. `rules/ocx-sdk.md`
+
+### Row 2 (SDK-GEN-01), line 34
+
+Current: `| 2 | Never edit the generated wire ... (`sdkgen:check` in the Rust SDK). | SDK-GEN-01 |`. It says the Python SDK is exempt, and its check cell names the Rust task only.
+
+Replace the whole row with:
+
+```markdown
+| 2 | Never edit the generated wire and process layer by hand: types, commands, exit tables, spawn and the handshake. | The regenerate-and-diff task is red on any edit (`sdkgen:check` in the Rust and Python SDKs). The Python SDK also checks the tree digest (`sdkgen:digest-check`) and the vendored corpus (`sdkgen:corpus-check`). | SDK-GEN-01 |
+```
+
+### Row 5 (SDK-VER-01), line 37
+
+Current check cell: `An integration test against an older binary that expects refusal. Rust only today.`
+
+Replace the check cell with:
+
+```markdown
+An integration test against an older binary that expects refusal. Rust and Python.
+```
+
+### Row 11 (SDK-API-01), line 43
+
+Current check cell: `The API-diff gate against the last release (Rust). unverified: reading heuristic where no tool is chosen yet (Python, Java).`
+
+Replace the check cell with:
+
+```markdown
+The API-diff gate against the last release (Rust: `rust:semver`; Python: `api:check` with `griffe`). unverified: reading heuristic where no tool is chosen yet (Java).
+```
+
+### Row 9 (SDK-RETRY-01), line 41
+
+No change. The Python SDK has its own retry unit tests (`tests/unit/test_retry.py`) and no shared case exists yet.
+
+## 2. `skills/ocx-sdk-reference/contract.md`
+
+### SDK-GEN-01, line 19
+
+Current: `Rationale: the generator reads ... a Python backend.`
+
+Replace the Rationale line with:
+
+```markdown
+Rationale: the generator reads the `ocx` contract. A hand edit is lost on the next regeneration and hides a drift between the SDK and the binary.
+```
+
+The Verification line below it (`Rust: task sdkgen:check`) becomes:
+
+```markdown
+Verification: regenerate into an empty directory and diff against the committed layer. Any difference fails. Rust and Python: `task sdkgen:check`.
+```
+
+### SDK-VER-01, line 45
+
+Current: `Verification: an integration run ... see languages.md.`
+
+Replace with:
+
+```markdown
+Verification: an integration run against a binary below the generated minimum, which must be refused. Rust and Python: `task test:integration`. Java is not built, see `languages.md`.
+```
+
+### SDK-API-01, line 93
+
+Current: `Verification: the API-diff gate ... until a tool is chosen.`
+
+Replace with:
+
+```markdown
+Verification: the API-diff gate against the last release. Rust: `task rust:semver`. Python: `task api:check`, which runs `griffe check` against the newest release tag that holds the generated tree and prints SKIPPED when none does. Both use `task sdkgen:additive-proof` for the additive case. Java: unverified: reading heuristic until a tool is chosen.
+```
+
+## 3. `skills/ocx-sdk-reference/languages.md`
+
+### Opening paragraph, line 3
+
+Current: `What each SDK does ... that do not exist.`
+
+Replace with:
+
+```markdown
+What each SDK does for each clause today. Rust and Python are built and gated. Java is not yet gated, and this file says what is missing instead of naming commands that do not exist.
+```
+
+### Python section, lines 34 to 44
+
+Current: from `## Python` ("The Python SDK is being reworked onto this contract.") to "SDK-WRAP-01 allows them."
+
+Replace the whole section with:
+
+````markdown
+## Python
+
+Run the commands from the repository root. The generated wire and process layer is `src/ocx_sdk/_generated/`, produced by `ocx-sdkgen --lang python` from the record in `pyproject.toml` `[tool.ocx-sdk]` (an OCI tag plus digest). The hand-written layer is the session settings, the retry policy, the `[env]` compose carve-out and provision. The SDK has no third-party runtime dependency.
+
+| Clause | Mechanism in the package | Runnable check |
+|---|---|---|
+| SDK-WRAP-01 | Hand code calls the generated `Ocx` methods only. Two carve-outs exist: `envmodel.compose` and `session.registry_slug`, each pinned by a fixture captured from the tested binding. | `task family:check` (process spawns, carve-out list); the rest is unverified: reading heuristic |
+| SDK-GEN-01 | `src/ocx_sdk/_generated/` is committed byte for byte. The record holds the generator image and the tree digest. | `task sdkgen:check`, `task sdkgen:digest-check`, `task sdkgen:corpus-check` |
+| SDK-DEC-01 | A harness runs the vendored corpus in `tests/conformance/`. | `task test:conformance`; `tests/conformance/test_decode.py` |
+| SDK-SPAWN-01 | A harness runs `tests/conformance/spawn/cases.json`. | `task test:conformance`; `tests/conformance/test_spawn.py`; the process scan of `task family:check` |
+| SDK-VER-01 | The generated handshake raises `ContractMismatchError` or `UnsupportedBinaryError` before any command. The `ocx-previous` binding must be refused. | `task test:integration`; `tests/integration/test_refuse.py` |
+| SDK-SURF-01 | `session` writes only generated name constants. Provision reads only its own variables. | `tests/unit/test_surfaces.py` |
+| SDK-PROV-01 | `ocx_sdk.bootstrap`: `discover` and `ensure`, with the `OCX_INSTALL_*` grammar. | `task test:bootstrap`; `tests/bootstrap/test_parity.py` (the `www-setup` knob list) |
+| SDK-ERR-01 | The generated exceptions carry the exit code and the detail slug. Hand code never reads `.message`. | corpus error cases in `task test:conformance`; the `.message` scan of `task family:check` |
+| SDK-RETRY-01 | `ocx_sdk.retry` classifies on the error's command against the generated command sets. | `tests/unit/test_retry.py`; shared cases: none yet |
+| SDK-IDIOM-01 | Standard library only. `[project] dependencies` is empty. | `task family:check` (import scan, empty dependency list); `uv lock --check` |
+| SDK-API-01 | Optional arguments are keyword-only parameters with defaults. | `task api:check`; `task sdkgen:additive-proof` |
+
+The Python surface for these clauses:
+
+- Session: `ocx_sdk.session` types the settings over the generated name constants and passes values through unparsed. A secret is redacted in every `repr`.
+- Surface: the package root holds `Ocx`, the argument structs and the exceptions. `types`, `env` and `contract` are facades over the generated modules. A path through an underscored module is private.
+- Retry: `retry.run(policy, call)` with a `RetryPolicy`. A mutating command needs an explicit opt-in.
+- Provision: `bootstrap.discover` and `bootstrap.ensure`. Nothing downloads unless the caller calls `ensure`.
+- Blocking only. Async callers use `asyncio.to_thread` and `CancelToken`.
+
+`SDK-API-01` has two limits. `api:check` prints SKIPPED while no release tag holds the generated tree. `griffe` does not see return or attribute types, so those are unverified: reading heuristic. `SDK-RETRY-01` compares the default schedule with the Rust one by reading.
+
+Python deviations from the house python rules are in the repository's own `agentic/rules/python-library.md`. They are not part of this contract.
+````
+
+## 4. `skills/ocx-sdk-reference/gates.md`
+
+### Python block, lines 45 to 47
+
+Current: `## Python` ("Not yet built. No Python command is named here.") to "what is missing."
+
+Replace with:
+
+````markdown
+## Python
+
+```sh
+# SDK-WRAP-01 (the process scan is a signal; the clause itself is a review)
+task family:check
+# SDK-GEN-01
+task sdkgen:check          # needs the generator image through ocx, or SDKGEN_SOURCE=<ocx checkout>
+task sdkgen:digest-check   # plain Python, no generator
+task sdkgen:corpus-check
+# SDK-DEC-01
+task test:conformance      # tests/conformance/test_decode.py
+# SDK-SPAWN-01
+task test:conformance      # tests/conformance/test_spawn.py
+# SDK-VER-01
+task test:integration      # needs docker; the refuse binding runs tests/integration/test_refuse.py
+# SDK-SURF-01
+uv run pytest tests/unit/test_surfaces.py
+# SDK-PROV-01
+task test:bootstrap        # includes tests/bootstrap/test_parity.py
+# SDK-ERR-01
+task test:conformance
+task family:check          # the .message scan
+# SDK-RETRY-01
+uv run pytest tests/unit/test_retry.py
+# SDK-IDIOM-01
+task family:check          # import scan and empty dependency list
+uv lock --check
+# SDK-API-01
+task api:check
+task sdkgen:additive-proof
+```
+
+Reading the output:
+
+- `task family:check` prints one `path:line: reason` per finding and exits 1. It is the authoritative check for the process, `.message`, dependency and carve-out rules.
+- `task api:check` prints one `api-check: SKIPPED` line and exits 0 while no release tag holds `src/ocx_sdk/_generated/`. That is not a pass of the API gate.
+- `task sdkgen:digest-check` proves the tree matches `generated-sha256`. It does not prove the tree matches the generator; `task sdkgen:check` does.
+- A conformance or test run that selects no test is a failure, not a pass.
+````
+`````
+
+### Dependabot conflict list
+
+Run: `git merge-tree --write-tree --name-only hex/sdk-family-rebuild FETCH_HEAD` per pull request head, nothing else touched. The rebuild deleted 193 files (`git diff --name-only --diff-filter=D main...hex/sdk-family-rebuild`).
+
+| PR | Title | Result | Conflicting paths | Touches a deleted file | Owner action after the rebuild merges |
+|---|---|---|---|---|---|
+| 21 | bump the github-actions group, 2 updates | conflict (modify/delete) | `.github/workflows/ci.yml` | yes: `ci.yml` is gone (replaced by `verify-basic.yml`) | close; Dependabot proposes the bumps again against the current workflows |
+| 22 | bump the dev-dependencies group, 3 updates | clean | none | no (`uv.lock` only) | `@dependabot rebase`, then merge once `uv lock --check` passes against the new `pyproject.toml` |
+| 23 | bump lighthouse 12.6.1 to 13.5.0 in `/site` | conflict | `site/pnpm-lock.yaml` | no | `@dependabot rebase`; `site:lighthouse` must stay at 100 x4 before merge (major bump) |
+| 24 | bump `@astrojs/starlight` 0.42.4 to 0.42.5 in `/site` | conflict | `site/package.json`, `site/pnpm-lock.yaml` | no | `@dependabot rebase` |
+| 25 | bump chrome-launcher 1.2.1 to 1.2.2 in `/site` | clean | none | no | merge, or rebase first if 23, 24 or 26 land before it |
+| 26 | bump astro 7.3.5 to 7.3.6 in `/site` | conflict | `site/package.json`, `site/pnpm-lock.yaml` | no | `@dependabot rebase` |
+
+The four `site/` pull requests edit the same two files, so land them one at a time and rebase the rest after each. Pull request 35 (`hex/exec-env-model-lockstep`) is not Dependabot's and is covered by the Closing acts.
+
+### Existing files as applied
+
+Result read from `git diff --name-status -M main...hex/sdk-family-rebuild` and `git ls-files`. "Matches" means the branch did what the ADR row decides.
+
+| Path (ADR row) | ADR decision | Applied | Matches |
+|---|---|---|---|
+| `rec-home/` | delete | deleted (1 file) | yes |
+| `docker/`, `tests/acceptance/` | delete | deleted (3 and 5 files) | yes |
+| `tests/fixtures/cli/`, `tests/fixtures/results/` | delete | deleted (69 and 51 files; one empty file became `tests/docs/examples/.gitkeep`) | yes |
+| `tests/fixtures/contract/` | delete | the 2 old files deleted, then 4 vendored files added (`cli.json`, `errors.json`, `reports.json`, `PROVENANCE`) | no, by the letter: the directory exists again. Reason: the ADR row says the vendored contract fixtures replace the captures, and the vendored copy needs a place |
+| `tests/fixtures/tls/` | delete | deleted (2 files) | yes |
+| `tests/fixtures/slug_fixtures.json` | replace | deleted; `tests/fixtures/slug/pairs.json` and `PROVENANCE` added | yes |
+| `.gitleaks.toml` | keep, reword | kept; comment reworded, no version number | yes |
+| `codecov.yml` | delete, with its `README.md` mention | deleted; `README.md` has no `codecov` | yes |
+| `lychee.toml` | keep, fix comment | kept; comment names `deploy-site.yml` | yes |
+| `conftest.py` | delete | deleted; `tests/docs/` binds the examples | yes |
+| `.agents/handover/ocx-site.md` | delete | deleted | yes |
+| `.agents/research/docs-use-cases.md` | delete in S9 | deleted in `bacc142`; `.agents/discovery/docs-plan.md` exists | yes |
+| `Development Status` classifier | keep `3 - Alpha` | `pyproject.toml:12` reads `3 - Alpha` | yes |
+| `typescript-essentials` bundle | keep | `grimoire.toml:10` still lists it | yes |
+
+Rows that differ from the ADR: 1 of 14 (`tests/fixtures/contract/`, by the letter only; the reason is recorded in the ADR row text). No row differs in substance.
+
+### Open findings carried
+
+What the two review records leave open after their fix rounds. Paths and lines are those of the record, re-checked against the branch head where noted.
+
+- `src/ocx_sdk/_provision/cache.py`: Windows forced install over a running `ocx.exe` (review `8605585b`, high). The deep tier now ran: https://github.com/ocx-sh/ocx-sdk-python/actions/runs/50260043344 is green on Linux, macOS and Windows. On Windows the in-place tests ran with a reader that holds the file, and a refused rename is retried (`Cache._rename`). Still not proven: the replace while the binary is a running process, because the fake `ocx` is a shebang script and 88 bootstrap tests skip on Windows for it.
+- `.github/workflows/deploy-site.yml:41`: deploy does not wait for `verify-basic` (suggest, docs review r2, `.agents/reviews/review_hex-sdk-family-rebuild-docs-r2-fcc8fbc2.md:54`); still open at the head, the job runs `task ci:docs` and deploys with no `needs`.
+- `tests/unit/test_envmodel.py:17-30`: upstream `ocx` finding. `ocx env` reports a `default` declaration as a constant row, so the case `default-set` is held as a strict expected failure (`strict=True`, `raises=AssertionError`). The reason names no upstream issue link (style item of review `8605585b`, `:63`). File the upstream issue (text below), then link it in the reason.
+- `src/ocx_sdk/_provision/cache.py:32`: `LEFTOVER_AGE` (one hour) is not tied to the download bound (style item, review `8605585b`, `:63`); still a plain constant.
+- `docs/guide/provide-ocx.md:51`: the wording "never does" was changed to "Nothing downloads unless you call `ensure()`", so the style suggestion is applied. Listed so the owner can drop it.
+- `scripts/api_check.py:34-45`: the baseline excludes tags at HEAD (`c409f73`), so the review's suggest is applied. `api:check` still prints SKIPPED until a release tag holds the generated tree.
+- Style items of review `8605585b` (`:63`) not re-verified one by one here: module-wide `win32` skips in `tests/bootstrap/test_{found,discover,ensure}.py`, the carve-out scan on public classes, the PROVENANCE hash label and the retry sleep seam note. Items found gone at the head: `C-005` in `scripts/tests/test_doc_capture.py`, the `.gitleaks.toml:4` comment.
+- Not proven without hosts: Windows and macOS behaviour of the process-group and Job Object handling (`src/ocx_sdk/_generated/spawn.py:260`, the `shortcut:` note on a grandchild that starts before the job holds it) and of `envmodel` base keys that fold to one name on Windows (plan notes, run 1).
+
+### Paste-ready note for `ocx-sh/conventions`: Lighthouse result cache step
+
+`site/scripts/lighthouse.mjs` keeps a content-addressed result store in `site/.tmp/lhci-cache/`. A CI run reuses it only if the docs job restores it. Add this step before `task ci:docs` in the docs job of `verify-basic.yml` and in `deploy-site.yml`. The SHA is the `actions/cache` v6.1.0 pin that `ocx-sh/grimoire-lore` uses. Neither `ocx-sh/website` nor `ocx-sh/ocx` caches Lighthouse results in CI. Entries are keyed by page content, so a stale store is harmless.
+
+```yaml
+      - name: Restore the Lighthouse result cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: site/.tmp/lhci-cache
+          key: lhci-${{ runner.os }}-${{ hashFiles('site/pnpm-lock.yaml', 'site/lighthouse.budgets.mjs') }}
+          restore-keys: lhci-${{ runner.os }}-
+```
+
+### Paste-ready issue for `ocx-sh/ocx`: a `default` declaration reads as `constant`
+
+Title: `ocx env` reports a `default` environment declaration as a `constant` row
+
+```markdown
+`ocx exec` keeps the caller's value of a variable that a package declares as
+`default`. `ocx env` reports the same declaration as a row of kind `constant`.
+A consumer that folds the rows onto a base environment therefore replaces the
+value, and its result differs from the child environment of `ocx exec`.
+
+Case, captured with ocx 0.7.0 (the Python SDK keeps it as
+`tests/fixtures/envmodel/cases.json`, case `default-set`):
+
+- base environment: `K_DEF=base`
+- declaration: `K_DEF` as `default` with value `d`
+- `ocx env` row: `{"key": "K_DEF", "value": "d", "kind": "constant"}`
+- `ocx exec -- env`: `K_DEF=base`
+- fold of the row onto the base: `K_DEF=d`
+
+Wanted: a row kind that says the declaration is a default, or no row when the
+base already holds the key. Either is a contract change for the ledger. The SDKs
+hold the case as a strict expected failure until then
+(`tests/unit/test_envmodel.py` in `ocx-sdk-python`).
+```

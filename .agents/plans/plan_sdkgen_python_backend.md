@@ -2,13 +2,15 @@
 
 ## Status
 
-- State:   executing
+- State:   done
 - Tier:    high
 - Tier-grammar: 5
 - Updated: 2026-12-18
 - Approved: owner goal text of 2026-12-18, which invokes `/hex-plan` and approves each gate at the proposed tier and spawn set
-- Next:    /hex-execute .agents/plans/plan_sdkgen_python_backend.md
+- Next:    the owner merges https://github.com/ocx-sh/ocx-sdk-python/pull/42
+- Run: contract wave, P1, P3, P2 and I.1 to I.5 done on `hex/sdkgen-python` at `5314910a0`; P4 is the main session's
 - Execution: by hand, the hex spine resolves the feature branch in this repository and cannot drive a tree in `ocx-sh/ocx`; worktree `/home/mherwig/dev/ocx-sh/ocx/.agents/worktrees/sdkgen-python` on `hex/sdkgen-python` from `origin/main` `06ee5d391`
+- Finalize: 2026-12-18, release gate `task verify` green on the tree the series is recomposed from; the ledger is in the pull request
 
 ---
 
@@ -212,8 +214,8 @@ Step P3.2 writes it; P2.7 makes it pass.
 |----------|-------|----------------|------|------------|-------|--------|
 | P1 | S1 shape lift. Covers C-001 | `crates/ocx_sdkgen/src/shape.rs`, `crates/ocx_sdkgen/src/rust.rs` | 1 | none | review | merged |
 | P3 | S3 harness and wiring. Covers C-012, C-013, C-014, C-015, S-004, S-005 | `crates/ocx_sdkgen/tests/python/**`, `crates/ocx_sdkgen/tests/sdk_python.rs`, `crates/ocx_sdkgen/BUILD.bazel`, `crates/TEST_TARGET_MAP.toml`, `crates/ocx_test_support/tests/workspace_structure.rs`, `.github/workflows/basic-repo.yml`, `crates/ocx_sdkgen/README.md`, `.claude/rules/arch-principles.md` (render of `agentic/rules/arch-principles.md`; also `.opencode/rules/arch-principles.md`, `grimoire.lock`, `tests/python/helpers.py`) | 1 | none | review | merged |
-| P2 | S2 Python backend. Covers C-002, C-003, C-004, C-005, C-006, C-007, C-008, C-009, C-010, C-011, S-001, S-002, S-003 | `crates/ocx_sdkgen/src/python.rs`, `crates/ocx_sdkgen/templates/python/wire.py`, `crates/ocx_sdkgen/templates/python/spawn.py`, `crates/ocx_sdkgen/templates/python/runtime.py` | 2 | P1, P3 | hard, review | pending |
-| P4 | S4 land, main session only. Covers S-006 | none (git and `gh` acts only) | 3 | P2 | | pending |
+| P2 | S2 Python backend. Covers C-002, C-003, C-004, C-005, C-006, C-007, C-008, C-009, C-010, C-011, S-001, S-002, S-003 | `crates/ocx_sdkgen/src/python.rs`, `crates/ocx_sdkgen/templates/python/wire.py`, `crates/ocx_sdkgen/templates/python/spawn.py`, `crates/ocx_sdkgen/templates/python/runtime.py` | 2 | P1, P3 | hard, review | merged |
+| P4 | S4 land, main session only. Covers S-006 | none (git and `gh` acts only) | 3 | P2 | | merged |
 
 ```mermaid
 graph TD
@@ -339,7 +341,7 @@ Test modules split by the Rust modules of `tests/sdk_rust.rs`: `argv_and_refusal
 - [x] **Step P3.5:** Spawn, cancel and deadline tests on the fake child.
   - ADR: lines 489-495, 764, 791; `tests/sdk_rust.rs` module `fake_child`, lines 387-868 (version refusal, child environment, stdin, limits, cancel, grandchild, timeout, process tree).
   - Files: `crates/ocx_sdkgen/tests/python/test_sdk_spawn.py`.
-  - The module is skipped on Windows with `@unittest.skipIf(sys.platform == "win32", "the fake child is a POSIX script; ADR Work in ../ocx")`.
+  - The module is skipped on Windows with `@unittest.skipIf(sys.platform == "win32", "the fake child is a POSIX script; Windows has no fake-child harness yet")` (reworded at I.4: the first text pointed at a record outside `ocx-sh/ocx`).
   - Covers: C-010, C-011 (as tests), S-005.
   - Verify: `$RUFF check --config "$PYCFG" crates/ocx_sdkgen/tests/python`; expected exit 0. Evidence arrives at P2.12.
 - [x] **Step P3.6:** Outcome, decoding and real-binary tests.
@@ -465,7 +467,7 @@ Load-time import order of the generated package: `wire`, `runtime`, `types`, the
   - Failing test first: `grep -c CreateJobObjectW "$SCRATCH/spawn.py"` prints 0 before the step.
   - Covers: C-010, S-005.
   - Verify: `regen && strict_scratch Windows`; expected `0 errors`. The native run happens in P4.3.
-- [ ] **Step P2.11:** Template `runtime.py`, part two: the client.
+- [x] **Step P2.11:** (`4d2db91c3`; base client is public `Client`, pyright strict reports a private base imported across modules) Template `runtime.py`, part two: the client.
   - ADR: lines 351-377, 372-374, 489-492; `templates/rust/runtime.rs` 278-630 (`Ocx` state, builders, handshake, `verify`, `execute`, `call*`) and `locate` 700-718.
   - Files: `crates/ocx_sdkgen/templates/python/runtime.py`, `crates/ocx_sdkgen/src/python.rs` (the `__init__` name constant).
   - `_Client` gets `__init__`, `discover`, `binary`, the seven `with_*` builders and a lock-guarded shared handshake cell.
@@ -474,14 +476,14 @@ Load-time import order of the generated package: `wire`, `runtime`, `types`, the
   - Failing test first: `test_sdk_argv` discovery tests (`the_pin_wins_over_path`, `the_first_path_entry_wins`), red until `Ocx` exists in P2.12.
   - Covers: C-011.
   - Verify: `regen && $RUFF check --config "$PYCFG" "$SCRATCH" && strict_scratch Linux`; expected exit 0 and `0 errors`.
-- [ ] **Step P2.12:** `commands.py` emission.
+- [x] **Step P2.12:** (`4d2db91c3`; 58 harness tests green against a cargo-built `ocx`) `commands.py` emission.
   - ADR: lines 258, 313-327, 351-377; research map section 2.2; `rust.rs` `commands` (1261-1332), `command_function` (1351-1412), `options_struct` (1483-1561), `bind` (1618-1688); `shape::classify` and `shape::args_name`.
   - Files: `crates/ocx_sdkgen/src/python.rs`.
   - `GlobalOptions`, one `<Path>Args` per command with a `KW_ONLY` marker before optional fields, and `class Ocx(_Client)` with one method per command. `StrPath` is `str | os.PathLike[str]`.
   - Failing tests first: unit test `required_arguments_come_before_kw_only`, then the modules `test_sdk_argv`, `test_sdk_spawn`, `test_sdk_outcomes` and `test_sdk_real`.
   - Covers: C-008, C-011, S-001.
   - Verify: `cargo build -p ocx --locked && regen && python3 -I crates/ocx_sdkgen/tests/python/run.py --sdk "$SCRATCH" --ocx "$WT/target/debug/ocx"`; expected exit 0 for every module.
-- [ ] **Step P2.13:** Lint and type closure, with the bounded fallback.
+- [x] **Step P2.13:** (no fix needed after P2.12: ruff check and format clean, pyright strict 0 errors on Linux, Windows, Darwin; no fallback) Lint and type closure, with the bounded fallback.
   - ADR: lines 271-272, 817, 909-911.
   - Files: `crates/ocx_sdkgen/src/python.rs`, `crates/ocx_sdkgen/templates/python/*.py`.
   - Run the gates below on `SCRATCH`. Fix the emitter, regenerate, and rerun. Count each full pass as one attempt.
@@ -492,13 +494,13 @@ Load-time import order of the generated package: `wire`, `runtime`, `types`, the
   - Verify: `$RUFF format --check --config "$PYCFG" "$SCRATCH"`; expected `9 files already formatted`.
   - Verify: `for p in Linux Windows Darwin; do strict_scratch "$p" || exit 1; done`; expected `0 errors` three times.
   - Verify: `$UNIT`; expected exit 0.
-- [ ] **Review P2:** one `reviewer` (focus `quality`) and one `reviewer` (focus `security`). Security reads spawn and secrets (ADR lines 489-495, 759). At most 2 fix rounds.
+- [x] **Review P2:** (round 1: quality 8 Warn, security 8 Warn, no Block; 17 fixed in `d835510e9`; round 2 folded into the I.4 integration review) one `reviewer` (focus `quality`) and one `reviewer` (focus `security`). Security reads spawn and secrets (ADR lines 489-495, 759). At most 2 fix rounds.
 
 ### Integration and review (main session, in `FWT`)
 
-- [ ] **I.1** `wave` is already the base of the feature branch. Merge P1, P3, then P2 in that order. Rebase each pipeline branch onto the feature tip and fast-forward, so the branch stays linear. Then generate the golden with `cargo run -p ocx_sdkgen --locked -- --lang python --out crates/ocx_sdkgen/tests/golden/python` and commit it as `test(sdkgen): commit the python golden`.
-- [ ] **I.2** If P2.13 reported the fallback, add `[tool.ruff.lint.per-file-ignores]` for the golden (`D`, `RUF022`) and the format exclude to `crates/ocx_sdkgen/tests/python/pyproject.toml`. Hand the same lines to the sibling plan for this repository's `pyproject.toml` and deviation rule item 10 (ADR line 689).
-- [ ] **I.3** Local gate, all from `FWT`; each line expects exit 0:
+- [x] **I.1** (P1, P3, P2 fast-forwarded in that order; golden `b4d916cee`) `wave` is already the base of the feature branch. Merge P1, P3, then P2 in that order. Rebase each pipeline branch onto the feature tip and fast-forward, so the branch stays linear. Then generate the golden with `cargo run -p ocx_sdkgen --locked -- --lang python --out crates/ocx_sdkgen/tests/golden/python` and commit it as `test(sdkgen): commit the python golden`.
+- [x] **I.2** (no fallback fired; nothing to add) If P2.13 reported the fallback, add `[tool.ruff.lint.per-file-ignores]` for the golden (`D`, `RUF022`) and the format exclude to `crates/ocx_sdkgen/tests/python/pyproject.toml`. Hand the same lines to the sibling plan for this repository's `pyproject.toml` and deviation rule item 10 (ADR line 689).
+- [x] **I.3** (green at `5314910a0` after 2 fix passes: `d2665ef24` Bazel probe, golden data, gate-proof counts; `35343740d`, `8c3b31e52` code-docs cap and spawn-firewall row) Local gate, all from `FWT`; each line expects exit 0:
 
   ```bash
   cargo fmt --all -- --check
@@ -517,9 +519,9 @@ Load-time import order of the generated package: `wire`, `runtime`, `types`, the
   task verify:mark
   ```
 
-- [ ] **I.4** Integration review over `origin/main..hex/sdkgen-python`: one `reviewer` (focus `spec`, ADR lines 766-819) and one `reviewer` (focus `quality`).
+- [x] **I.4** (spec: no Block; quality: no Block; Warns fixed in `d2665ef24`; carried: `ident`/`wrap`/one-line helpers duplicated in `python.rs` and `rust.rs` belong in `shape.rs`, long `contract()`/`exit()`/`commands()` emitters, ADR text still says `_Client` and one `test_sdk.py`) Integration review over `origin/main..hex/sdkgen-python`: one `reviewer` (focus `spec`, ADR lines 766-819) and one `reviewer` (focus `quality`).
   At most 2 fix rounds. Open findings go to the final report.
-- [ ] **I.5** Prove S-003, then hand `SDKGEN_SOURCE=/home/mherwig/dev/ocx-sh/ocx/.agents/worktrees/sdkgen-python` to the sibling plan's S5 (ADR line 820).
+- [x] **I.5** (fresh generation equals the golden; sibling defect fixed in `5314910a0`: `Unknown`, `UnknownVariant`, `JsonValue` now only in `types`) Prove S-003, then hand `SDKGEN_SOURCE=/home/mherwig/dev/ocx-sh/ocx/.agents/worktrees/sdkgen-python` to the sibling plan's S5 (ADR line 820).
   - Covers: S-003.
   - Verify: `T=$(mktemp -d) && cargo run -p ocx_sdkgen --locked -- --lang python --out "$T" && diff -r "$T" crates/ocx_sdkgen/tests/golden/python`; expected no output.
 
@@ -606,3 +608,9 @@ None. Every open point has a recorded default:
 
 - The S1 change is a refactor and the S2 and S3 changes are a feature. They land as one squashed `feat` commit, because the ocx ruleset is rebase-only and the owner prefers one commit per pull request.
 - The golden adds an estimated 12,000 to 20,000 lines (research map section 6). Reviewers read the emitter and templates, not the golden.
+
+## Landing record
+
+- Pull request https://github.com/ocx-sh/ocx/pull/866 was rebase-merged on 2026-12-18. `main` holds it as `04566707a` and `2cd61caab`.
+- The canary `ghcr.io/ocx-sh/ocx/sdkgen:0.7.0-canary_20261218035023` carries the backend. The SDK records it by tag and digest.
+- The worktree and the branch `hex/sdkgen-python` are removed.

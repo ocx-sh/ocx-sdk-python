@@ -2,14 +2,15 @@
 
 ## Status
 
-- State:   plan-approved
+- State:   done
 - Feature-branch: hex/sdk-family-rebuild
 - Tier:    high
 - Tier-grammar: 5
 - Updated: 2026-12-18
-- Next:    /hex-execute .agents/plans/plan_docs_rework.md
+- Next:    the owner merges https://github.com/ocx-sh/ocx-sdk-python/pull/42
 - Approved: owner goal text of 2026-12-18, which approves every gate of this mode in advance
 - Docs-base: f8d5c37860ff258ff9bfd62971ec0c781861cce2 (the tip the old pages are read from with `git show`)
+- Finalize: 2026-12-18, release gate `task verify` green on the tree the series is recomposed from; the ledger is in the pull request
 
 ---
 
@@ -126,7 +127,7 @@ Authority: the ADR, then the rule set. Numbers follow `docs-plan.md` section "Wh
 | 6 | Setup and the shown region | The runner gives each example a fresh empty working directory. Nothing executable sits above `# doc-begin`, so the region is a complete program. Assertions follow `# doc-end`. |
 | 7 | Markers through `gen-content.mjs` | `gen-content.mjs` strips `output`, `doc`, `doc-norun` and `/doc-norun` comments. The `# doc:` line stays in published fences, as in the Rust site. |
 | 8 | Docstrings of generated types, `griffe` behaviour | P13.2 runs `griffe dump` first. A missing keyword-only field or `__all__` extension stops the step as infeasible. A bare signature for an undocumented generated type is accepted. |
-| 9 | `CHANGELOG.md` declaration | `cliff.toml` emits `<!-- doc_type: changelog -->` as line 1. P12.3 regenerates with `task changelog`, never by hand. |
+| 9 | `CHANGELOG.md` declaration | Corrected in execution run 3. `cliff.toml` is template-owned (ocx-sh/conventions) and stays byte for byte the template. The repo-owned `changelog` task and the `release:validate` hook of `release:prepare` add `<!-- doc_type: changelog -->` as line 1 after git-cliff runs. `docs:check` keeps `CHANGELOG.md` under `doc_declaration.py`, `landing_check.py`, `doc_examples.py`, and scopes it off `prose.py`, `page_type.py` and markdownlint in one variable (`HAND_PAGES`), per DOC-TYPE-31. Never edited by hand. |
 | 10 | Checks over an explicit list | `git ls-files -co --exclude-standard` over `docs/*.md`, `README.md` and `CHANGELOG.md`, passed as file arguments. `doc_examples.py` gets `--tests tests/docs/examples`. `links_raw.py` gets `--root docs` and file paths. |
 | 11 | Command for `errors-outcome` | The writer picks the first `Outcome[...]` method of the generated tree that needs no registry, else the first with the seeded registry. |
 | 12 | Platform-specific output | Captures run on Linux only. Examples print no path or host value. The normalizer maps the temp directory to `<tmp>`. P14 greps output fences for `/home/`, `/tmp/` and `C:\`. |
@@ -174,7 +175,7 @@ Authority: the ADR, then the rule set. Numbers follow `docs-plan.md` section "Wh
   - Every public name lands on exactly one page, and the same input gives the same output. The export shape `{ API_BASE, GROUPS, locate }` stays.
   - `check-reference.mjs` fails when a public name or public member is on no built page.
 - **C-011** Site: `@ocx-sh/theme` 0.7.0, astro 7.5.1, starlight 0.42.4. `langAlias` maps `python-run` and `python-norun` to python. The sidebar's slug set equals the IA plan list of `docs-plan.md`, a test in `gen-content.test.mjs`. `ci:docs` depends on no `ocx` binding, registry or example run. `gen-content.mjs` strips C-002 markers and keeps the declaration strip. Budgets in `site/lighthouse.budgets.mjs` do not change. `pnpm check` (`ocx-site check` plus `check-reference.mjs`) passes on built output.
-- **C-012** `cliff.toml` header emits `<!-- doc_type: changelog -->` as the first line of `CHANGELOG.md`.
+- **C-012** `<!-- doc_type: changelog -->` is the first line of `CHANGELOG.md`, written by the repo-owned `changelog` task after git-cliff (gap decision 9, corrected in run 3).
 
 ## User-Experience Scenarios
 
@@ -280,20 +281,20 @@ Rebuild P13 (integration tier) is not a prerequisite. The docs harness uses `tas
 
 | Pipeline | Scope | Expected Files | Wave | Depends on | Marks | Status |
 |---|---|---|---|---|---|---|
-| P1 | Example harness. Covers C-001, C-003, C-004, C-005, C-006, S-002 | `scripts/doc_capture.py`, `tests/docs/seed.py`, `tests/docs/conftest.py`, `tests/docs/test_examples.py` | 1 | none | review | pending |
-| P2 | Theme update. Covers C-011 (versions) | `site/package.json`, `site/pnpm-lock.yaml`, `site/pnpm-workspace.yaml`, `site/patches/` | 1 | none | | pending |
-| P3 | Gate wiring, docs-instrument. Covers C-007, S-006, S-007 | `taskfile.yml`, `taskfiles/test.taskfile.yml`, `taskfiles/docs.taskfile.yml`, `scripts/tests/test_taskfile.py` | 2 | P1 | | pending |
-| P4 | Concept pages. Covers C-008 | `docs/guide/concepts/why-a-wrapper.md`, `docs/guide/concepts/concurrency.md`, `docs/guide/concepts/security.md`, `docs/guide/concepts/errors-and-security.md` | 1 | none | | pending |
-| P5 | Start pages and README. Covers C-001, C-002, C-008, S-001, S-002 | `docs/index.md`, `docs/guide/quickstart.md`, `docs/guide/provide-ocx.md`, `docs/guide/bootstrap.md`, `README.md`, `tests/docs/examples/quickstart.py`, `tests/docs/examples/provide-discover.py` | 3 | P1, P3 | | pending |
-| P6 | Run-tools pages. Covers C-001, C-002, C-008 | `docs/guide/projects.md`, `docs/guide/run-pinned-tools.md`, `docs/guide/project-environment.md`, `docs/guide/cross-platform.md`, `tests/docs/examples/project-init-add.py`, `tests/docs/examples/project-lock.py`, `tests/docs/examples/pinned-pull.py`, `tests/docs/examples/pinned-exec.py`, `tests/docs/examples/env-entries.py`, `tests/docs/examples/env-compose.py`, `tests/docs/examples/platform-lock.py` | 3 | P1, P3 | | pending |
-| P7 | Workflow pages. Covers C-001, C-002, C-008 | `docs/guide/pytest-fixture.md`, `docs/guide/from-subprocess.md`, `docs/guide/publish-a-package.md`, `docs/guide/authoring.md`, `tests/docs/examples/pytest-fixture.py`, `tests/docs/examples/subprocess-after.py`, `tests/docs/examples/publish-push.py` | 3 | P1, P3 | | pending |
-| P8 | Error and retry pages. Covers C-001, C-002, C-008, S-001 | `docs/guide/handle-errors.md`, `docs/guide/troubleshooting.md`, `docs/guide/retry-calls.md`, `tests/docs/examples/errors-branch.py`, `tests/docs/examples/errors-outcome.py`, `tests/docs/examples/errors-unknown-detail.py`, `tests/docs/examples/trouble-messages.py`, `tests/docs/examples/retry-delays.py` | 3 | P1, P3 | | pending |
-| P9 | Session and async pages. Covers C-001, C-002, C-008 | `docs/guide/session-config.md`, `docs/guide/async-and-cancel.md`, `docs/guide/async.md`, `tests/docs/examples/session-offline.py`, `tests/docs/examples/session-secret.py`, `tests/docs/examples/session-slug.py`, `tests/docs/examples/async-gather.py`, `tests/docs/examples/async-cancel.py` | 3 | P1, P3 | | pending |
-| P10 | Integration pages. Covers C-001, C-002, C-008 | `docs/guide/reproducible-ci.md`, `docs/guide/hermetic-ci.md`, `docs/guide/mirror-and-offline.md`, `docs/guide/check-ocx-version.md`, `docs/guide/vendoring.md`, `docs/guide/concepts/compatibility.md`, `tests/docs/examples/ci-lock-check.py`, `tests/docs/examples/hermetic-env.py`, `tests/docs/examples/hermetic-frozen.py`, `tests/docs/examples/version-handshake.py` | 3 | P1, P3 | | pending |
-| P11 | Reference pages with bound tests. Covers C-002, C-008, C-009 | `docs/reference/command-map.md`, `docs/reference/environment.md`, `docs/reference/exit-codes.md`, `docs/reference/compatibility-checklist.md`, `tests/docs/reference/test_command_map.py`, `tests/docs/reference/test_environment.py`, `tests/docs/reference/test_exit_codes.py` | 2 | P1 | | pending |
-| P12 | Contributing pages and changelog declaration. Covers C-008, C-012 | `docs/contributing/index.md`, `docs/contributing/setup.md`, `docs/contributing/docs.md`, `docs/contributing/generated-layer.md`, `docs/contributing/releasing.md`, `docs/changelog.md`, `cliff.toml`, `CHANGELOG.md` | 3 | P1, P3 | | pending |
-| P13 | Site and generated API reference. Covers C-010, C-011, S-005, S-007 | `site/astro.config.mjs`, `site/scripts/gen-content.mjs`, `site/scripts/gen-content.test.mjs`, `site/reference-groups.mjs`, `site/reference-dom.json`, `site/scripts/reference-groups.test.mjs`, `site/scripts/check-reference.mjs`, `site/components/`, `site/lighthouse.budgets.mjs`, `docs/reference/api.md` | 4 | P2, P4, P5, P6, P7, P8, P9, P10, P11, P12 | hard | pending |
-| P14 | Whole gate and docs-review round 1. Covers C-003, C-008, S-003, S-004, S-006 | `.agents/reviews/docs-review-s9.md`, `.agents/research/docs-use-cases.md` | 5 | P3, P13 | review | pending |
+| P1 | Example harness. Covers C-001, C-003, C-004, C-005, C-006, S-002 | `scripts/doc_capture.py`, `tests/docs/seed.py`, `tests/docs/conftest.py`, `tests/docs/test_examples.py`, `scripts/tests/test_doc_capture.py` (review rounds 1 and 2 added cases) | 1 | none | review | merged |
+| P2 | Theme update. Covers C-011 (versions) | `site/package.json`, `site/pnpm-lock.yaml`, `site/pnpm-workspace.yaml`, `site/patches/` | 1 | none | | merged |
+| P3 | Gate wiring, docs-instrument. Covers C-007, S-006, S-007 | `taskfile.yml`, `taskfiles/test.taskfile.yml`, `taskfiles/docs.taskfile.yml`, `scripts/tests/test_taskfile.py` | 2 | P1 | | merged |
+| P4 | Concept pages. Covers C-008 | `docs/guide/concepts/why-a-wrapper.md`, `docs/guide/concepts/concurrency.md`, `docs/guide/concepts/security.md`, `docs/guide/concepts/errors-and-security.md` | 1 | none | | merged |
+| P5 | Start pages and README. Covers C-001, C-002, C-008, S-001, S-002 | `docs/index.md`, `docs/guide/quickstart.md`, `docs/guide/provide-ocx.md`, `docs/guide/bootstrap.md`, `README.md`, `tests/docs/examples/quickstart.py`, `tests/docs/examples/provide-discover.py` | 3 | P1, P3 | | merged |
+| P6 | Run-tools pages. Covers C-001, C-002, C-008 | `docs/guide/projects.md`, `docs/guide/run-pinned-tools.md`, `docs/guide/project-environment.md`, `docs/guide/cross-platform.md`, `tests/docs/examples/project-init-add.py`, `tests/docs/examples/project-lock.py`, `tests/docs/examples/pinned-pull.py`, `tests/docs/examples/pinned-exec.py`, `tests/docs/examples/env-entries.py`, `tests/docs/examples/env-compose.py`, `tests/docs/examples/platform-lock.py` | 3 | P1, P3 | | merged |
+| P7 | Workflow pages. Covers C-001, C-002, C-008 | `docs/guide/pytest-fixture.md`, `docs/guide/from-subprocess.md`, `docs/guide/publish-a-package.md`, `docs/guide/authoring.md`, `tests/docs/examples/pytest-fixture.py`, `tests/docs/examples/subprocess-after.py`, `tests/docs/examples/publish-push.py` | 3 | P1, P3 | | merged |
+| P8 | Error and retry pages. Covers C-001, C-002, C-008, S-001 | `docs/guide/handle-errors.md`, `docs/guide/troubleshooting.md`, `docs/guide/retry-calls.md`, `tests/docs/examples/errors-branch.py`, `tests/docs/examples/errors-outcome.py`, `tests/docs/examples/errors-unknown-detail.py`, `tests/docs/examples/trouble-messages.py`, `tests/docs/examples/retry-delays.py` | 3 | P1, P3 | | merged |
+| P9 | Session and async pages. Covers C-001, C-002, C-008 | `docs/guide/session-config.md`, `docs/guide/async-and-cancel.md`, `docs/guide/async.md`, `tests/docs/examples/session-offline.py`, `tests/docs/examples/session-secret.py`, `tests/docs/examples/session-slug.py`, `tests/docs/examples/async-gather.py`, `tests/docs/examples/async-cancel.py` | 3 | P1, P3 | | merged |
+| P10 | Integration pages. Covers C-001, C-002, C-008 | `docs/guide/reproducible-ci.md`, `docs/guide/hermetic-ci.md`, `docs/guide/mirror-and-offline.md`, `docs/guide/check-ocx-version.md`, `docs/guide/vendoring.md`, `docs/guide/concepts/compatibility.md`, `tests/docs/examples/ci-lock-check.py`, `tests/docs/examples/hermetic-env.py`, `tests/docs/examples/hermetic-frozen.py`, `tests/docs/examples/version-handshake.py` | 3 | P1, P3 | | merged |
+| P11 | Reference pages with bound tests. Covers C-002, C-008, C-009 | `docs/reference/command-map.md`, `docs/reference/environment.md`, `docs/reference/exit-codes.md`, `docs/reference/compatibility-checklist.md`, `tests/docs/reference/test_command_map.py`, `tests/docs/reference/test_environment.py`, `tests/docs/reference/test_exit_codes.py` | 2 | P1 | | merged |
+| P12 | Contributing pages and changelog declaration. Covers C-008, C-012 | `docs/contributing/index.md`, `docs/contributing/setup.md`, `docs/contributing/docs.md`, `docs/contributing/generated-layer.md`, `docs/contributing/releasing.md`, `docs/changelog.md`, `cliff.toml`, `CHANGELOG.md` | 3 | P1, P3 | | merged |
+| P13 | Site and generated API reference. Covers C-010, C-011, S-005, S-007 | `site/astro.config.mjs`, `site/scripts/gen-content.mjs`, `site/scripts/gen-content.test.mjs`, `site/reference-groups.mjs`, `site/reference-dom.json`, `site/scripts/reference-groups.test.mjs`, `site/scripts/check-reference.mjs`, `site/components/`, `site/lighthouse.budgets.mjs`, `docs/reference/api.md`, `site/sidebar.mjs` (sidebar moved out of the config), `site/src/styles/site.css` (output fence contrast) | 4 | P2, P4, P5, P6, P7, P8, P9, P10, P11, P12 | hard | merged |
+| P14 | Whole gate and docs-review round 1. Covers C-003, C-008, S-003, S-004, S-006 | `.agents/reviews/docs-review-s9.md`, `.agents/research/docs-use-cases.md` | 5 | P3, P13 | review | merged |
 
 ```mermaid
 graph TD
@@ -722,3 +723,76 @@ Found while wiring the docs gate of ocx-sdk-python. Each item names the observed
 ### Pipeline counts
 
 14 pipelines, 42 steps plus the contract wave: P1 3, P2 1, P3 3, P4 2, P5 3, P6 4, P7 3, P8 3, P9 2, P10 4, P11 3, P12 3, P13 5, P14 3.
+
+### Execution run 1 (2026-12-18)
+
+Scope: the contract wave, P1, P2, P4, P3, P12. P5 to P11, P13 and P14 wait on rebuild P12 and did not start.
+
+Deviations:
+
+- The spine reads the contract wave as merged, because its steps carry no step id. The orchestrator ran it by hand in `.agents/worktrees/wave` and merged it before P1.
+- P12 ran in `.agents/worktrees/docs-p12`, not `p12`, because the rebuild plan's pipelines use the same `pN` worktree paths. Its commits carry `Hex-Step:` trailers.
+- P12.3 needed a follow-up on `cliff.toml`: docs commits map to `Changed`, merge commits are skipped, and the em dash of older subjects becomes a colon. Without it `prose.py` (DOC-PLAIN-01) and `page_type.py` (DOC-TYPE-37) fail on `CHANGELOG.md`.
+- P2 created no `site/patches/`: the Rust SDK theme patch fixes nothing this site renders.
+
+Open findings, carried to the review-fix loop:
+
+- `CHANGELOG.md` fails markdownlint in `docs:check`: MD024 on the repeated per-version category headings, plus MD013, MD034 and MD012 from older entries. MD024 cannot pass with Keep a Changelog headings under the shared `markdownlint.jsonc`. Needs `siblings_only` upstream or a project override.
+- `cliff.toml` is marked template-owned (`ocx-sh/conventions`). A `task copier:update` reverts the declaration header and the category mapping until upstream carries them.
+- `docs/guide/concepts/why-a-wrapper.md` and `concurrency.md` link `compatibility.md`, which P10.4 deletes. `security.md` links pages P5, P8, P10 and P11 write. P14 checks the links.
+- `docs/contributing/releasing.md` does not mention the verify-deep gate that `release:prepare` applies (prose-only step, out of scope).
+- `docs/contributing/setup.md` dropped the direnv section: `.envrc` is not tracked, although `AGENTS.md` says it is.
+- P1 round 2: `seed()` probes `index list` before a push. A missing tag inside an existing repository was not probed.
+
+### Execution run 3 (2026-12-18, resumed after the run-2 orchestrator stalled)
+
+Rows P5 to P11 corrected from `pending` to `merged` from the merge commits; the spine agreed. P13 and P14 merged in this run.
+
+Done:
+
+- P13.4 and P13.5 on `hex/plan-docs-rework--p13` (rebased on the goal tip first), merged as 6d18c73. `docs:build` and `site:test` exit 0, budgets unchanged.
+- Defects merged as f382cd9: `task types` (4 errors, examples fixed and recaptured), `cliff.toml` restored byte for byte to the template (40d0217), internal links of the concept pages, pages following the regenerated tree (BootstrapError, Secret pickling, types-only `Unknown`).
+- docs-review rounds 1 and 2 over every page (8 merges), the provision `force` and https-proxy follow-up, the API framing fix and P14.3, merged up to fcc8fbc. Record: [docs-review-s9.md](../reviews/docs-review-s9.md).
+
+Deviations:
+
+- Gap decision 9 and C-012 corrected: the template `cliff.toml` carries no declaration, so the repo-owned `changelog` task and the `release:validate` hook add the line after git-cliff. `CHANGELOG.md` is scoped off `prose.py`, `page_type.py` and markdownlint in one variable (`HAND_PAGES`), per DOC-TYPE-31.
+- P13 files outside its row (`site/sidebar.mjs`, `site/src/styles/site.css`) are now listed in the row. P13 also changed one line of `docs/contributing/docs.md` (P12's page) to name the moved sidebar module.
+- P13.5: the plan's compact-table fallback for `env` constants became an ellipsis for constant values over 3000 characters of JSON (`env.PUBLIC` only). `SPLITS` split `handle-errors` and `command-map`; the API index splits into parts of at most 90 rows.
+- `reference-dom.json` is calibrated from all 94 reference pages of one build, not one page: the five member kinds cannot be separated on a single page.
+- The API index marker is the comment `<!-- api-index -->`, not `<Autodoc>`, so markdownlint MD033 passes on `api.md`.
+- P14 ran as review-and-fix branches per page group, not as one findings-only pipeline, and its whole gate ran after both rounds.
+- `/hex-review` over the landed range did not run: the run brief names `docs-review` as this run's review.
+
+Closing review round 2 of the main session ([record](../reviews/review_hex-sdk-family-rebuild-docs-r2-fcc8fbc2.md)) found 11 defects; all fixed in run 3 after fcc8fbc:
+
+- Command-map part 3 took the main page's slug (`index`); renamed `index-commands`, back link kept under the base, a unique-slug test and a built-page check added.
+- Pages corrected against the code: `Raw` named where a command returns no report (README, quickstart), README badges, generator page (published image, `ocx.toml` and `ocx.lock` steps before `sdkgen:repin`, proved a no-op on the current tag), `check-ocx-version.md` (equal contract versions, `PinRejectedError`), `api.md` (which errors keep a cause), test tiers in `why-a-wrapper.md`, explicit `force` in `provide-ocx.md`.
+- `check-reference.mjs` also fails on a rendered member that is not public; `src/ocx_sdk/session.py` gained `__all__` (another track's file, smallest edit, own commit).
+- `site:test` runs in `ci:docs`, so in `verify` and the CI docs job.
+- Deviation: the Lighthouse upload step could not go into `verify-basic.yml`, which is template-owned (`baseline:check` turns red). `site/scripts/lighthouse.mjs` writes its reports to `target/reports/lighthouse/` instead, which that workflow's existing `if: always()` step uploads.
+- `AGENTS.md` lists the `sdkgen` package (another track's file, own commit).
+
+Open findings:
+
+- Final gate at 11d0b46: every command of the run brief exits 0, and Lighthouse passes 522 of 522 pages with budgets unchanged ([record](../reviews/docs-review-s9.md)).
+- The site builds 522 pages, 487 of them API reference pages. A serial `task site:lighthouse` takes about 2 hours, so `ci:docs` in the deploy workflow will run that long.
+- Chromium needs system libraries that this machine lacks. The local Lighthouse runs used libraries extracted into a scratch directory (`LD_LIBRARY_PATH`, `CHROME_PATH`).
+- `docs/guide/concepts/security.md` states `ocx` behaviour this repository cannot check (DOC-ACC-01, reading heuristic).
+
+### Paste-ready issue for `ocx-sh/conventions` (text only, the run opens no issue)
+
+```markdown
+# cliff.toml template output fails the docs-quality gate
+
+The `cliff.toml` the baseline ships generates a `CHANGELOG.md` that fails the docs rule set. The adopter (ocx-sdk-python) adds the declaration line in its repo-owned `changelog` task and `release:validate` hook, and scopes `CHANGELOG.md` off the prose, page-type and markdownlint checks until the template changes. Findings from running each check on the generated file:
+
+1. DOC-TYPE-01: the header has no `<!-- doc_type: changelog -->` line. Add it as the first header line, so adopters need no post-processing step.
+2. MD013 (line length): subjects longer than 80 columns. Add `<!-- markdownlint-disable MD013 -->` to the header, or ship a `MD013` override for `CHANGELOG.md`.
+3. MD034 (bare URLs) and MD054 (link style): the footer emits reference definitions with bare URLs, and a trailing blank pair trips MD012. Drop the `footer` block and use plain `## 1.2.3 - date` headings, or emit inline links.
+4. MD012 (multiple blanks): the footer loop leaves two consecutive blank lines at the end. Fixed by dropping the footer, or by trimming it.
+5. DOC-PLAIN-01: em dashes in older commit subjects. Add `commit_preprocessors = [{ pattern = " — ", replace = ": " }]`.
+6. DOC-PLAIN-01 (semicolon) and DOC-PLAIN-11 (time-relative word such as "newest") come from commit subjects. A template cannot fix them. Either exempt the changelog from `prose.py` or document the exemption.
+7. Documentation category: the `^doc` parser emits `### Documentation`, which Keep a Changelog 1.1.0 does not define (DOC-TYPE-37). Map it to `Changed`.
+8. Merge commits: add `{ message = "(?i)^merge", skip = true }` so merge subjects do not enter the file.
+```
