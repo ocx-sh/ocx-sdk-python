@@ -1,62 +1,68 @@
-<!-- doc_type: how-to -->
-<!-- doc_tier: everyday -->
+<!-- doc_type: troubleshooting -->
 
-# Fix an error
+# Troubleshoot an error message
 
-Find the exception you caught, learn what it means and take the next step.
-Every exception derives from the ocx exit code, so the code and the class
-always agree. This page follows the "know what went wrong" need in the
-[docs use-case note](https://github.com/ocx-sh/ocx-sdk-python/blob/main/.agents/research/docs-use-cases.md).
+Find the message you saw, learn the cause and apply the fix.
+Each entry quotes the text the SDK prints.
+To branch on an error in code, read [Handle errors](handle-errors.md).
+The [exit codes](../reference/exit-codes.md) page lists every code.
 
-## Read the exception
+```python-run
+# doc: trouble-messages
+import os
 
-Catch `OcxProcessError` for a failed command and read `.exit_code`. The
-message carries a next step and the redacted stderr. Catch
-`OcxExecutionError` to cover a non-zero exit and a timeout together:
+from ocx_sdk import BinaryNotFoundError, CommandError, GlobalOptions, Ocx, PackagePullArgs
 
-```python-contract
-import tempfile
-from pathlib import Path
-
-from ocx_sdk import ConfigError, Ocx
-
-root = Path(tempfile.mkdtemp())
-(root / "ocx.toml").write_text('[tools]\ntask = "ocx.sh/go-task/task:3"\n')
-project = Ocx().project(root)
-
+ocx = Ocx.discover().with_globals(GlobalOptions(offline=True))
 try:
-    project.lock(check_only=True)
-except ConfigError as error:
-    print(error.exit_code)
+    ocx.package_pull(PackagePullArgs(packages=["ocx.sh/nope/x:1"]))
+except CommandError as error:
+    print(str(error))
+
+# Hide every binary from discovery to see the second message.
+os.environ.pop("OCX_BINARY_PIN", None)
+os.environ["PATH"] = ""
+try:
+    Ocx.discover()
+except BinaryNotFoundError as error:
+    print(str(error))
 ```
 
-No `ocx.lock` exists yet, so the check raises `ConfigError` (exit 78).
+The program above prints both messages that follow.
 
-## Common failures
+<!-- output: trouble-messages -->
+```text
+ocx package pull failed with exit code 81 (index_resolution_blocked); stderr: pulling count=1
+error: failed to install package: ocx.sh/nope/x:1 — offline mode refused to resolve unpinned reference 'ocx.sh/nope/x:1'; run `ocx index update` or pin a digest; fix the cause the detail names
+no ocx binary found in OCX_BINARY_PIN or on PATH; set OCX_BINARY_PIN to the binary or put ocx on PATH
+```
 
-| Symptom | Exception (exit) | Next step |
-|---|---|---|
-| `OcxNotFoundError` on `Ocx()` | none | Pass `exe=`, set `OCX_SDK_EXE`, put `ocx` on `PATH`, or call [`bootstrap.ensure()`](bootstrap.md). |
-| `lock(check_only=True)` fails with a missing lock | `ConfigError` (78) | Run `project.lock()` and commit `ocx.lock`. |
-| `lock(check_only=True)` fails on drift | `DataError` (65) | `ocx.toml` changed. Run `project.lock()` and commit the result. |
-| `AttributeError` on `ocx.exec` or `ocx.run` | none | Use `ocx.project(path).exec(argv)`, or `ocx.invoke(argv)` for raw argv. |
-| A tool or package is not in the registry | `NotFoundError` (79) | Check the identifier and tag. |
-| A registry rejects the credentials | `AuthError` (80) | Supply credentials with `OcxConfig.auth` or `OCX_AUTH_*`. The SDK never retries this. |
-| A registry call fails transiently | `TempFailError` (75) | The SDK retries it by default. Tune `RetryPolicy` if the default is too short. |
-| A step runs too long | `OcxTimeoutError` | Raise `timeout=` or fix the step. |
-| The tool you ran failed | `OcxProcessError` | Read `.exit_code` and `.stderr`. Pass `check=False` to inspect it. |
+## Error: no ocx binary found in OCX_BINARY_PIN or on PATH
 
-The [exit-code table](../reference/environment.md#exit-codes) lists every
-code. [Errors and credentials](concepts/errors-and-security.md) explains the
-model and the error envelope.
+This issue occurs when `Ocx.discover()` finds no file.
+`OCX_BINARY_PIN` is unset or empty, and no absolute `PATH` entry holds `ocx`.
+The SDK raises `BinaryNotFoundError`.
 
-## Check the binary version
+Install `ocx` from <https://ocx.sh>, or put its directory on `PATH`.
+To use a specific binary, set `OCX_BINARY_PIN` to its path.
+[Provide an ocx binary](provide-ocx.md) shows how to adopt or download one
+from Python.
 
-The SDK refuses an `ocx` below its supported floor. Run
-`Ocx().version()` to see which binary you have, and read
-[Compatibility](concepts/compatibility.md) for the supported range.
+## Error: ocx package pull failed with exit code 81 (index_resolution_blocked)
 
-## See also
+This issue occurs when the network is off and the reference names a tag that
+the local index does not pin.
+`ocx` refuses to guess which digest the tag means.
+The SDK raises `PolicyBlockedError`, a `CommandError` for exit 81.
 
-- [Reproduce a toolchain in CI](reproducible-ci.md): drift checks.
-- [Concurrency and timeouts](concepts/concurrency.md): retries and timeouts.
+Pin the reference by digest, or refresh the index with the network on:
+
+<!-- doc-norun: refreshes the index over the network -->
+```bash-norun
+ocx index update
+```
+<!-- /doc-norun -->
+
+To handle this case in code, branch on
+`ErrorDetail.INDEX_RESOLUTION_BLOCKED`, as [Handle errors](handle-errors.md)
+shows.

@@ -1,87 +1,75 @@
 <!-- doc_type: how-to -->
 <!-- doc_tier: everyday -->
 
-# Run pinned tools from a script
+# Run pinned tools
 
-Run a project's pinned tools from a Python script or test, at the exact
-versions in its `ocx.lock`, with nothing installed on the host. This page
-follows the use case "run my build or test tool at a pinned version" from the
-[docs use-case note](https://github.com/ocx-sh/ocx-sdk-python/blob/main/.agents/research/docs-use-cases.md).
-
-You need an `ocx` binary, found through `PATH`, `OCX_SDK_EXE` or
-[`bootstrap.ensure()`](bootstrap.md), and a project directory that holds an
-`ocx.toml`. The steps below create a throwaway project so you can run them as
-written. Point `project_dir` at your own project instead.
-
-## Open the project
-
-```python-contract
-import tempfile
-from pathlib import Path
-
-from ocx_sdk import Ocx
-
-project_dir = Path(tempfile.mkdtemp())
-(project_dir / "ocx.toml").write_text('[tools]\ntask = "ocx.sh/go-task/task:3"\n')
-
-project = Ocx().project(project_dir)
-project.lock()
-```
-
-[`Ocx.project()`](../reference/api.md#ocx_sdk.Ocx.project) takes the
-directory or the `ocx.toml` file. Every call on the handle carries the
-project path, so nothing depends on the working directory. `lock()` is only
-needed once, when the project has no `ocx.lock` yet.
+This page shows how to pull a project's tools and run one of them at its locked
+version. Nothing is installed on the host outside the `ocx` object store.
+You need a local registry at `localhost:5000`, allowed over plain HTTP through
+`OCX_INSECURE_REGISTRIES=localhost:5000`. The examples use the package
+`localhost:5000/docs/hello:1.0.0`, a bundle whose `bin/hello` prints `hello`.
+Each example builds the project from [Declare a toolchain](projects.md) first.
 
 ## Pull the toolchain
 
-```python-contract
-project.pull()
+`Ocx.pull` downloads every locked tool into the object store.
+It returns the raw result, and `decode(WarmedPaths)` types it.
+Each row names the tool as you wrote it and the digest it is pinned to.
+
+```python-run
+# doc: pinned-pull
+from ocx_sdk import AddArgs, InitArgs, Ocx, PullArgs
+from ocx_sdk.types import WarmedPaths
+
+ocx = Ocx.discover()
+ocx.init(InitArgs())
+ocx.add(AddArgs(identifiers=["localhost:5000/docs/hello:1.0.0"]))
+
+warmed = ocx.pull(PullArgs()).decode(WarmedPaths)
+for row in warmed.items:
+    print(f"{row.identifier} at {row.digest}")
 ```
 
-[`pull()`](../reference/api.md#ocx_sdk.Project.pull) fills the object store
-from `ocx.lock`, so a later `exec` finds everything cached.
+<!-- output: pinned-pull -->
+```text
+localhost:5000/docs/hello:1.0.0 at sha256:<digest>
+```
+
+`PullArgs(dry_run=True)` previews which tools are already present.
 
 ## Run a tool
 
-```python-contract
-result = project.exec(["task", "--version"])
-assert result.exit_code == 0
-print(result.stdout)
+`Ocx.exec` runs a command in the environment composed from the toolchain.
+Name the command as the first item of `argv`.
+The result holds the child's `stdout`, `stderr` and `exit_code`.
+
+```python-run
+# doc: pinned-exec
+from ocx_sdk import AddArgs, ExecArgs, InitArgs, Ocx
+
+ocx = Ocx.discover()
+ocx.init(InitArgs())
+ocx.add(AddArgs(identifiers=["localhost:5000/docs/hello:1.0.0"]))
+
+result = ocx.exec(ExecArgs(argv=["hello"]))
+print(result.stdout.decode(), end="")
 ```
 
-[`exec()`](../reference/api.md#ocx_sdk.Project.exec) waits for the child and
-captures its output. A non-zero exit raises
-[`OcxProcessError`](../reference/api.md#ocx_sdk.OcxProcessError). To inspect a
-failing step instead, pass `check=False`:
-
-```python-contract
-failed = project.exec(["sh", "-c", "exit 3"], check=False)
-assert failed.exit_code == 3
+<!-- output: pinned-exec -->
+```text
+hello
 ```
 
-Use `capture=False` to stream a long build to the terminal, and `timeout=` to
-bound it. The SDK never retries a child process.
+The SDK never retries `exec`, because a second run could repeat the side
+effects of the first.
+A nonzero exit of the child comes back as `exit_code`.
+An error that `ocx` itself reports, such as an unknown tool, raises.
+[Handle errors](handle-errors.md) shows how to branch on it.
 
-## Pass the environment to your own subprocess
+## Next reading
 
-When you want to run the child yourself, take the composed environment as a
-plain `dict`:
-
-```python-contract
-import subprocess
-
-environment = project.env().compose().mapping
-done = subprocess.run(["task", "--version"], env=environment, capture_output=True, text=True, check=True)
-print(done.stdout)
-```
-
-[`ComposedEnv.mapping`](../reference/api.md#ocx_sdk.ComposedEnv) is safe to
-use from several threads. Its `activate()` context manager changes
-`os.environ` for the whole process, so prefer `mapping` in concurrent code.
-
-## See also
-
-- [Projects and toolchains](projects.md): the full `Project` surface.
-- [Use the async API](async.md): the same calls under asyncio.
-- [Fix an error](troubleshooting.md): what each exception means.
+- [Declare a toolchain](projects.md): create the project and lock it.
+- [Read the project environment](project-environment.md): get the composed
+  environment without running a command.
+- [Handle errors](handle-errors.md): branch on the exit code and the detail
+  slug.

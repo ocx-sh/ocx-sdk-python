@@ -3,97 +3,90 @@
 
 # Reproduce a toolchain in CI
 
-Make a CI job install a pinned `ocx`, pull the toolchain that `ocx.lock` pins,
-and fail when the lock no longer matches `ocx.toml`. This page follows the
-reproducible-CI use case in the
-[docs use-case note](https://github.com/ocx-sh/ocx-sdk-python/blob/main/.agents/research/docs-use-cases.md).
+This page shows how to make a CI job fail when `ocx.lock` is out of date
+with `ocx.toml`.
+It also shows how to install the pinned `ocx` binary on a GitHub runner.
+You need a project with a committed `ocx.toml` and `ocx.lock`.
 
-You need a project with a committed `ocx.toml` and `ocx.lock`, and a runner
-with network access.
+## Fail the job on a stale lock
 
-## Pin the binary in the workflow
+`LockArgs(check=True)` runs `ocx lock --check`.
+It reads the two files, compares them, and writes nothing.
+A current lock returns normally.
+Any other state raises an exception, so an unhandled call fails the job.
 
-If a job only needs the tools on `PATH`, skip Python. The SDK's own
-[CI workflow](https://github.com/ocx-sh/ocx-sdk-python/blob/main/.github/workflows/ci.yml)
-uses the `setup-ocx` action, which installs the pinned binary and activates
-the project:
+The example runs against a local registry at `localhost:5000`.
+Allow plain HTTP for it with `OCX_INSECURE_REGISTRIES=localhost:5000`.
+The package `localhost:5000/docs/hello:1.0.0` is a bundle that prints `hello`.
 
-```yaml
-- uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e  # v1
-  with:
-    version: "0.6.2"
-- name: Verify
-  run: task verify
-```
-
-Pin the action by full commit SHA, as above.
-
-## Pin the binary from Python
-
-When a Python step drives the toolchain, let the SDK provision the binary.
-[`bootstrap.ensure()`](../reference/api.md#ocx_sdk.ensure) downloads the
-release you name, verifies it and caches it:
-
-```python-contract
-import tempfile
+```python-run
+# doc: ci-lock-check
 from pathlib import Path
 
-from ocx_sdk import Ocx, bootstrap
+from ocx_sdk import ConfigError, ExitedError, LockArgs, Ocx
 
-ocx = Ocx(exe=bootstrap.ensure(version="0.6.2"))
+ocx = Ocx.discover()
+Path("ocx.toml").write_text('[tools]\nhello = "localhost:5000/docs/hello:1.0.0"\n')
 
-root = Path(tempfile.mkdtemp())
-(root / "ocx.toml").write_text('[tools]\ntask = "ocx.sh/go-task/task:3"\n')
-project = ocx.project(root)
-project.lock()
-```
-
-Name an exact `version=`. The default follows the stable channel, so
-two runs a week apart can differ.
-
-## Fail the build on drift
-
-`lock(check_only=True)` verifies the lock and writes nothing. It returns
-`None` when the lock is current:
-
-```python-contract
-assert project.lock(check_only=True) is None
-```
-
-When `ocx.toml` has changed since the last `ocx lock`, it raises
-[`DataError`](../reference/api.md#ocx_sdk.DataError). A missing lock raises
-[`ConfigError`](../reference/api.md#ocx_sdk.ConfigError). Both are
-non-retryable, so let them fail the job:
-
-```python-contract
-from ocx_sdk import DataError
-
-(root / "ocx.toml").write_text('[tools]\ntask = "ocx.sh/go-task/task:3"\nuv = "ocx.sh/astral-sh/uv:0"\n')
 try:
-    project.lock(check_only=True)
-except DataError as error:
-    print(error.exit_code)
-else:
-    raise AssertionError("expected drift")
+    ocx.lock(LockArgs(check=True))
+except ConfigError as error:
+    print(f"no lock: exit {error.exit_code.value}, detail {error.detail.value if error.detail else None}")
+
+ocx.lock(LockArgs(no_pull=True))
+ocx.lock(LockArgs(check=True))
+print("lock is current")
+
+Path("ocx.toml").write_text(
+    '[tools]\nhello = "localhost:5000/docs/hello:1.0.0"\nagain = "localhost:5000/docs/hello:1.0.0"\n'
+)
+try:
+    ocx.lock(LockArgs(check=True))
+except ExitedError as error:
+    print(f"drift: exit {error.status}")
 ```
 
-Then pull and run:
-
-```python-contract
-(root / "ocx.toml").write_text('[tools]\ntask = "ocx.sh/go-task/task:3"\n')
-project.pull()
-project.exec(["task", "--version"])
+<!-- output: ci-lock-check -->
+```text
+no lock: exit 78, detail lock_missing
+lock is current
+drift: exit 88
 ```
 
-## Harden the job
+The two failures differ.
+A missing lock raises `ConfigError` with exit code 78 and the detail
+`lock_missing`.
+A lock that does not match `ocx.toml` makes `ocx` exit 88 without an error
+document, so the SDK raises `ExitedError` and `status` holds the code.
+Branch on the exit code and the detail, never on the message.
+[Handle errors](handle-errors.md) shows the full pattern.
 
-A CI runner's ambient environment chooses which binary runs and which
-credentials attach to registry calls. Pass `exe=`, a minimal `HostEnv` and an
-empty `insecure_registries` to take those choices away from it. See
-[Hermetic CI](hermetic-ci.md) for every lever, and
-[Vendoring a `dist.json`](vendoring.md) for air-gapped mirrors.
+## Install the binary in a workflow
 
-## See also
+A GitHub Actions job installs the pinned `ocx` with `setup-ocx`.
+Pin the action by its full commit SHA, as the example does.
+Then the job runs your lock check and the toolchain commands.
 
-- [Bootstrap](bootstrap.md): pinning, channels and mirrors.
-- [Fix an error](troubleshooting.md): what `DataError` and `ConfigError` mean.
+<!-- doc-norun: a GitHub Actions workflow needs a GitHub runner -->
+```yaml
+steps:
+  # after your checkout step
+  - uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e  # v1
+  - name: Check the lock
+    run: python scripts/check_lock.py
+  - name: Build
+    run: task build
+```
+<!-- /doc-norun -->
+
+`scripts/check_lock.py` is the lock check from the first example.
+The job exits non-zero when the script raises.
+
+## Next reading
+
+- [Run a hermetic job](hermetic-ci.md): remove the runner's ambient
+  environment from the child.
+- [Mirror and offline use](mirror-and-offline.md): install `ocx` without
+  reaching the public network.
+- [Command map](../reference/command-map.md): the method and result type for
+  every `ocx` command.
