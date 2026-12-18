@@ -1,0 +1,7 @@
+repo: https://github.com/ocx-sh/ocx
+commit: 06ee5d39177f05f2b205b9c2fa4c00f3879de4a3
+source: crates/ocx_util/src/string_ext.rs (test to_slug_replaces_non_alphanumeric; rule: each character outside [a-zA-Z0-9] becomes _, one for one)
+upstream: the pairs under the "upstream" key
+added: the pairs under the "added" key are this repository's own, derived from the same rule and not taken from the source file
+format: <sha256>  <path relative to this directory>
+3b23d836c88bfb9530ada39aed76f17d143e79aaf815d9bbfec5f3bc3cec65f7  pairs.json

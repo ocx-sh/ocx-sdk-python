@@ -1,0 +1,273 @@
+{
+  "cases": [
+    {
+      "name": "path-alone",
+      "declares_default": false,
+      "base": {
+        "K_PATH": "/base"
+      },
+      "rows": [
+        {
+          "key": "K_PATH",
+          "value": "/opt/a/bin",
+          "kind": "path"
+        }
+      ],
+      "result": {
+        "K_PATH": "/opt/a/bin:/base"
+      }
+    },
+    {
+      "name": "path-two-packages",
+      "declares_default": false,
+      "base": {
+        "K_PATH": "/base"
+      },
+      "rows": [
+        {
+          "key": "K_PATH",
+          "value": "/opt/a/bin",
+          "kind": "path"
+        },
+        {
+          "key": "K_PATH",
+          "value": "/opt/b/bin",
+          "kind": "path"
+        }
+      ],
+      "result": {
+        "K_PATH": "/opt/b/bin:/opt/a/bin:/base"
+      }
+    },
+    {
+      "name": "path-moves-equal",
+      "declares_default": false,
+      "base": {
+        "K_PATH": "/opt/x:/opt/y"
+      },
+      "rows": [
+        {
+          "key": "K_PATH",
+          "value": "/opt/y",
+          "kind": "path"
+        }
+      ],
+      "result": {
+        "K_PATH": "/opt/y:/opt/x"
+      }
+    },
+    {
+      "name": "constant-alone",
+      "declares_default": false,
+      "base": {
+        "K_CONST": "old"
+      },
+      "rows": [
+        {
+          "key": "K_CONST",
+          "value": "new",
+          "kind": "constant"
+        }
+      ],
+      "result": {
+        "K_CONST": "new"
+      }
+    },
+    {
+      "name": "constant-two-packages",
+      "declares_default": false,
+      "base": {
+        "K_CONST": "old"
+      },
+      "rows": [
+        {
+          "key": "K_CONST",
+          "value": "first",
+          "kind": "constant"
+        },
+        {
+          "key": "K_CONST",
+          "value": "second",
+          "kind": "constant"
+        }
+      ],
+      "result": {
+        "K_CONST": "second"
+      }
+    },
+    {
+      "name": "list-alone",
+      "declares_default": false,
+      "base": {
+        "K_LIST": "a"
+      },
+      "rows": [
+        {
+          "key": "K_LIST",
+          "value": "b",
+          "kind": "list",
+          "separator": ","
+        }
+      ],
+      "result": {
+        "K_LIST": "a,b"
+      }
+    },
+    {
+      "name": "list-two-packages",
+      "declares_default": false,
+      "base": {
+        "K_LIST": "a"
+      },
+      "rows": [
+        {
+          "key": "K_LIST",
+          "value": "b",
+          "kind": "list",
+          "separator": ","
+        },
+        {
+          "key": "K_LIST",
+          "value": "c",
+          "kind": "list",
+          "separator": ","
+        }
+      ],
+      "result": {
+        "K_LIST": "a,b,c"
+      }
+    },
+    {
+      "name": "list-moves-equal",
+      "declares_default": false,
+      "base": {
+        "K_LIST": "a,b,c"
+      },
+      "rows": [
+        {
+          "key": "K_LIST",
+          "value": "a",
+          "kind": "list",
+          "separator": ","
+        }
+      ],
+      "result": {
+        "K_LIST": "b,c,a"
+      }
+    },
+    {
+      "name": "list-space-separator",
+      "declares_default": false,
+      "base": {
+        "K_FLAGS": "-a"
+      },
+      "rows": [
+        {
+          "key": "K_FLAGS",
+          "value": "-b",
+          "kind": "list",
+          "separator": " "
+        }
+      ],
+      "result": {
+        "K_FLAGS": "-a -b"
+      }
+    },
+    {
+      "name": "default-unset",
+      "declares_default": true,
+      "base": {},
+      "rows": [
+        {
+          "key": "K_DEF",
+          "value": "d",
+          "kind": "constant"
+        }
+      ],
+      "result": {
+        "K_DEF": "d"
+      }
+    },
+    {
+      "name": "default-set",
+      "declares_default": true,
+      "base": {
+        "K_DEF": "base"
+      },
+      "rows": [
+        {
+          "key": "K_DEF",
+          "value": "d",
+          "kind": "constant"
+        }
+      ],
+      "result": {
+        "K_DEF": "base"
+      }
+    },
+    {
+      "name": "default-two-packages",
+      "declares_default": true,
+      "base": {},
+      "rows": [
+        {
+          "key": "K_DEF",
+          "value": "y",
+          "kind": "constant"
+        }
+      ],
+      "result": {
+        "K_DEF": "y"
+      }
+    },
+    {
+      "name": "default-after-constant",
+      "declares_default": true,
+      "base": {
+        "K_MIX": "old"
+      },
+      "rows": [
+        {
+          "key": "K_MIX",
+          "value": "c",
+          "kind": "constant"
+        }
+      ],
+      "result": {
+        "K_MIX": "c"
+      }
+    },
+    {
+      "name": "mixed-kinds",
+      "declares_default": false,
+      "base": {
+        "K_PATH": "/base",
+        "K_LIST": "a",
+        "K_CONST": "old"
+      },
+      "rows": [
+        {
+          "key": "K_PATH",
+          "value": "/opt/m/bin",
+          "kind": "path"
+        },
+        {
+          "key": "K_LIST",
+          "value": "m",
+          "kind": "list",
+          "separator": ":"
+        },
+        {
+          "key": "K_CONST",
+          "value": "m",
+          "kind": "constant"
+        }
+      ],
+      "result": {
+        "K_CONST": "m",
+        "K_LIST": "a:m",
+        "K_PATH": "/opt/m/bin:/base"
+      }
+    }
+  ]
+}
