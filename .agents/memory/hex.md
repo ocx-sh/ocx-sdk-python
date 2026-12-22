@@ -52,3 +52,8 @@ Not instantiated — no /hex-init run yet. Shipped defaults apply.
   release gate `task verify` is green, and
   https://github.com/ocx-sh/ocx-sdk-python/pull/42 carries the ledger. The merge is
   the owner's.
+- **Plan done (2026-12-22):** `.agents/plans/plan_sdkgen_argument_shapes.md` —
+  the SDK regenerated for the new `ocx-sdkgen` argument shapes, for
+  https://github.com/ocx-sh/ocx/issues/876, on branch
+  `hex/sdkgen-argument-shapes`. The ledger is in its pull request; the merge is
+  the owner's.
