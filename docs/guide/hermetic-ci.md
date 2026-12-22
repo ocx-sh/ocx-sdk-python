@@ -70,7 +70,7 @@ from ocx_sdk import GlobalOptions, LockArgs, Ocx, StatusArgs
 
 ocx = Ocx.discover()
 Path("ocx.toml").write_text("[tools]\n")
-ocx.lock(LockArgs(no_pull=True))
+ocx.lock(LockArgs(pull=False))
 
 hermetic = ocx.with_globals(GlobalOptions(frozen=True, offline=True))
 print(f"by option: {hermetic.status(StatusArgs()).lock.current.value}")

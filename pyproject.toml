@@ -40,8 +40,8 @@ dev = [
 ]
 
 [tool.ocx-sdk]
-sdkgen = "ghcr.io/ocx-sh/ocx/sdkgen:0.7.0-canary_20261218035023@sha256:6d73986050874eb3cde5c4b6735052af79f2b5ac1ca236c60764cd8f6cd07809"
-generated-sha256 = "53966376c5235f34cfb90c55b7138fdbfd270110766a8c4737d12c35c0c4bb8c"
+sdkgen = "ghcr.io/ocx-sh/ocx/sdkgen:0.7.0-canary_20261222000357@sha256:262bef29a65d1d81ee96987ff67f970b421fde696c99a7cab7aed100468fab5d"
+generated-sha256 = "8baa0aacdc1d86c5d9a4bd6736aacdf0b5dcfcb4cc589436da6913345f4951c4"
 minimum-ocx = "0.7.0"
 tested-ocx = "0.7.0"
 
