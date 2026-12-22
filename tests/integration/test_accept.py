@@ -122,11 +122,12 @@ def test_stdin_secret_never_reaches_argv(accepted: None, shim: "Shim") -> None:
             username="sdk-test",
             password_stdin=Secret(PASSWORD),
             allow_insecure_store=True,
-            no_probe=True,
+            probe=False,
             registry="registry.invalid",
         )
     )
     invocation = next(call for call in shim.calls("ARGV") if "[login]" in call)
     assert "[--password-stdin]" in invocation, invocation
+    assert "[--no-probe]" in invocation, invocation
     assert PASSWORD not in invocation
     assert any(PASSWORD in line for line in shim.calls("STDIN"))

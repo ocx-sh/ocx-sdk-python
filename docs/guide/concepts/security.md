@@ -110,18 +110,20 @@ codes](../../reference/exit-codes.md) lists every code.
 
 ## Signature verification
 
-`ocx` verifies the signature of a package before it installs the package,
-whenever a trust policy in the host `config.toml` covers it.
-The SDK does not read that file, so it cannot tell you in advance whether the
-check applies.
+`ocx` decides whether it verifies the signature of a package before it installs
+the package.
+The publishers that the index lists, the registry settings and the trust
+policies in the host `config.toml` all count.
+The SDK reads none of them, so it cannot tell you in advance whether the check
+applies.
 Run the call and catch the error.
 
-`PackageInstallArgs` and `PackagePullArgs` carry two switches, `verify` and
-`no_verify`, both off by default.
-With neither set, `ocx` keeps its own default, which is on.
-`no_verify` skips the check, and so does the `OCX_NO_VERIFY` variable.
-`verify` does not enforce anything when no policy covers the package, because
-there is nothing to compare against.
+`PackageInstallArgs` and `PackagePullArgs` carry one optional boolean, `verify`.
+Left unset, it sends no flag, and `ocx` keeps its own default, which is on.
+`verify=False` skips the check, and so does the `OCX_NO_VERIFY` variable.
+`verify=True` asks for the check even when `OCX_NO_VERIFY` is set.
+It adds no rule of its own, so the same settings still decide which packages
+`ocx` checks.
 
 The SDK passes `OCX_NO_VERIFY` through like any variable.
 To keep a distant CI layer from opting out, call

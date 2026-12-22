@@ -76,6 +76,7 @@ of one registry.
 | `OCX_PATCHES` | json | no |
 | `OCX_PATCH_SNAPSHOT` | path | no |
 | `OCX_PROJECT` | path | no |
+| `OCX_VENDOR_PATCHES` | bool | no |
 
 ## Toolchain, shell and updates
 

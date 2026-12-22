@@ -33,7 +33,7 @@ try:
 except ConfigError as error:
     print(f"no lock: exit {error.exit_code.value}, detail {error.detail.value if error.detail else None}")
 
-ocx.lock(LockArgs(no_pull=True))
+ocx.lock(LockArgs(pull=False))
 ocx.lock(LockArgs(check=True))
 print("lock is current")
 

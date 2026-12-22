@@ -25,5 +25,11 @@ Minimum ocx: 0.7.0
   [command map](command-map.md) gives the full correspondence.
   [Environment variables](environment.md) and [exit codes](exit-codes.md)
   explain the wire-level detail behind the typed surface.
+- A `--x` and `--no-x` flag pair is one optional boolean. `True` sends `--x`,
+  `False` sends `--no-x`, and `None` sends neither and leaves the choice to
+  `ocx`.
+- A flag with a closed set of values takes a `Literal` alias, such as
+  `LazyModeChoice`. When the value itself is optional, `True` sends the flag
+  without one, as in `EnvArgs(ci=True)`.
 
 <!-- api-index -->
