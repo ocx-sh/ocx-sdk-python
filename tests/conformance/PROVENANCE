@@ -1,5 +1,5 @@
-commit: 3f0fa3686b8a341321dfe00ba2c8d3bef4a8c921
-generator: ghcr.io/ocx-sh/ocx/sdkgen:0.7.0-canary_20261222000357@sha256:262bef29a65d1d81ee96987ff67f970b421fde696c99a7cab7aed100468fab5d
+commit: 5b9cd5b011192486aef86bbfb0c5be8260eab0a3
+generator: ghcr.io/ocx-sh/ocx/sdkgen:0.7.0-canary_20261223143029@sha256:90161dee4a3451f92cc6798a44ba95a6f88f5b21848f862608c6801ca6ba4608
 repo: https://github.com/ocx-sh/ocx
 source: crates/ocx_schema/contract/conformance
 format: <sha256>  <path relative to this directory>
