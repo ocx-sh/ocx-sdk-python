@@ -33,7 +33,7 @@ jobs:
           fi
           echo "Tag $GITHUB_REF_NAME matches pyproject version $PYPROJ."
 
-      - uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e  # v1
+      - uses: ocx-sh/setup-ocx@808def05c25eb1e127026591d3dedcf104183821  # v1.4.2
 
       - name: Verify before release
         run: task verify

@@ -71,7 +71,7 @@ Then the job runs your lock check and the toolchain commands.
 ```yaml
 steps:
   # after your checkout step
-  - uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e  # v1
+  - uses: ocx-sh/setup-ocx@808def05c25eb1e127026591d3dedcf104183821  # v1.4.2
   - name: Check the lock
     run: python scripts/check_lock.py
   - name: Build
